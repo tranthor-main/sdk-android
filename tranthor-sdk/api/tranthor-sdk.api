@@ -9,6 +9,36 @@ public abstract interface class com/tranthor/sdk/BatchFailureListener {
 	public abstract fun onFailure (Lcom/tranthor/sdk/BatchFailure;)V
 }
 
+public final class com/tranthor/sdk/CompanionIdentity {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZJ)V
+	public final fun getAnonymousId ()Ljava/lang/String;
+	public final fun getOptedOut ()Z
+	public final fun getTokenRevision ()J
+	public final fun getUserId ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/tranthor/sdk/CompanionListener {
+	public abstract fun onSignal (Lcom/tranthor/sdk/CompanionSignal;)V
+}
+
+public final class com/tranthor/sdk/CompanionSettings {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/io/File;)V
+	public final fun getAppId ()Ljava/lang/String;
+	public final fun getDirectory ()Ljava/io/File;
+	public final fun getHost ()Ljava/lang/String;
+	public final fun getWriteKey ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/sdk/CompanionSignal : java/lang/Enum {
+	public static final field IDENTITY_CHANGED Lcom/tranthor/sdk/CompanionSignal;
+	public static final field TRACK_DELIVERED Lcom/tranthor/sdk/CompanionSignal;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/sdk/CompanionSignal;
+	public static fun values ()[Lcom/tranthor/sdk/CompanionSignal;
+}
+
 public final class com/tranthor/sdk/Configuration {
 	public static final field Companion Lcom/tranthor/sdk/Configuration$Companion;
 	public static final field DEFAULT_HOST Ljava/lang/String;
@@ -288,6 +318,11 @@ public final class com/tranthor/sdk/TranthorException$StoreTemporarilyUnavailabl
 public final class com/tranthor/sdk/TranthorSDK {
 	public static final field Companion Lcom/tranthor/sdk/TranthorSDK$Companion;
 	public synthetic fun <init> (Lcom/tranthor/sdk/Configuration;Lcom/tranthor/sdk/SdkTransport;Lkotlin/jvm/functions/Function2;Lcom/tranthor/sdk/NamespaceLease;Lcom/tranthor/sdk/JsonStore;Lcom/tranthor/sdk/StoredState;Ljava/util/Map;Lcom/tranthor/sdk/Platform;JLcom/tranthor/sdk/IdentityTimings;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addCompanionListener (Lcom/tranthor/sdk/CompanionListener;)Ljava/lang/AutoCloseable;
+	public final fun companionIdentity (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun companionSettings ()Lcom/tranthor/sdk/CompanionSettings;
+	public final fun companionToken (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun companionToken$default (Lcom/tranthor/sdk/TranthorSDK;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun flush (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getAnonymousId ()Ljava/lang/String;
 	public final fun getUserId ()Ljava/lang/String;
