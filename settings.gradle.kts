@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "sdk-android"
-include(":tranthor-sdk", ":tranthor-push", ":example")
+include(":tranthor-sdk", ":tranthor-push", ":tranthor-inapp", ":tranthor-inapp-compose", ":example")

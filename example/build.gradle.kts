@@ -52,6 +52,7 @@ android {
 dependencies {
     implementation(project(":tranthor-sdk"))
     implementation(project(":tranthor-push"))
+    implementation(project(":tranthor-inapp-compose"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

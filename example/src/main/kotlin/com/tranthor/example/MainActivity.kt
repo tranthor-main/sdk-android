@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tranthor.inapp.compose.ContentCardList
 import com.tranthor.push.PushPermission
 import com.tranthor.push.TranthorNotifications
 import kotlinx.coroutines.launch
@@ -76,11 +79,25 @@ class MainActivity : ComponentActivity() {
 fun ExampleScreen(model: ExampleModel) {
     val push = model.push
     var showLog by remember { mutableStateOf(false) }
+    var showCards by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         push.refreshPermission()
     }
     LaunchedEffect(Unit) { push.refreshPermission(); model.start() }
     val enabled = model.configured && !model.configuring
+    val inApp = model.inApp
+    // A screen of its own, not a Dialog: in-app messages wait while another window holds the focus.
+    if (showCards && inApp != null) {
+        BackHandler { showCards = false }
+        Column(Modifier.fillMaxSize().safeDrawingPadding().semantics { testTagsAsResourceId = true }) {
+            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Content cards", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                TextButton({ showCards = false }, Modifier.testTag("closeCards")) { Text("Done") }
+            }
+            ContentCardList(inApp, Modifier.testTag("cardList")) { Text("No cards") }
+        }
+        return
+    }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp)
             .semantics { testTagsAsResourceId = true }.testTag("exampleScroll"),
@@ -103,8 +120,21 @@ fun ExampleScreen(model: ExampleModel) {
         Text(if (model.configured) "Configured" else "Not configured", Modifier.testTag("configurationStatus"))
         if (model.keyFromLaunch) Text("Launch-only key; it is not saved.", style = MaterialTheme.typography.bodySmall)
 
+        Section("In-app")
+        OutlinedTextField(model.identityToken, { model.identityToken = it }, label = { Text("Identity token (signed-in feed)") },
+            singleLine = true, visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth().testTag("identityToken"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button({ model.launch { model.identify(); model.refreshInApp() } }, enabled = enabled, modifier = Modifier.testTag("identify")) { Text("Identify") }
+            OutlinedButton({ model.launch { model.refreshInApp() } }, enabled = enabled, modifier = Modifier.testTag("refreshInApp")) { Text("Refresh") }
+            OutlinedButton({ showCards = true }, enabled = enabled && inApp != null, modifier = Modifier.testTag("openCards")) {
+                val unread = inApp?.updates?.collectAsState()?.value?.unreadCount ?: 0
+                Text(if (unread > 0) "Cards ($unread)" else "Cards")
+            }
+        }
+        Text(model.inAppStatus, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("inAppStatus"))
+
         Section("Send tagged events")
-        Button({ model.launch { model.identify() } }, enabled = enabled, modifier = Modifier.testTag("identify")) { Text("Identify") }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Slow flush (60 s)", Modifier.weight(1f))
             Switch(model.slowFlush, { value -> model.launch { model.setSlowFlush(value) } }, Modifier.testTag("slowFlush"))

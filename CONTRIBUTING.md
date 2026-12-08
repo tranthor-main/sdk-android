@@ -11,7 +11,7 @@ The emulator tests also need `emulator` and `system-images;android-36;google_api
 ## Build and test
 
 ```sh
-./gradlew build                  # assemble, lint, unit tests for both modules, and the API check
+./gradlew build                  # assemble, lint, unit tests for the library modules, and the API check
 scripts/test-unit.sh             # unit tests, API check and the FCM script tests
 scripts/test-host.sh             # JVM conformance suite against the mock server
 scripts/test-emulator.sh         # instrumented conformance suite on the tranthor-api36 emulator
@@ -28,13 +28,13 @@ The JVM adapter declares every capability except lifecycle, because a plain JVM 
 
 ## Public API
 
-Both library modules use Kotlin explicit API mode and track their public surface in `tranthor-sdk/api` and `tranthor-push/api`. `./gradlew apiCheck` fails when the surface changes. After an intentional change, run `./gradlew apiDump` and commit the updated `.api` files. Plumbing between the two modules carries `@InternalTranthorApi`; apps should not use it.
+The library modules use Kotlin explicit API mode and track their public surface in each module's `api` folder. `./gradlew apiCheck` fails when the surface changes. After an intentional change, run `./gradlew apiDump` and commit the updated `.api` files. Plumbing between the modules carries `@InternalTranthorApi`; apps should not use it.
 
 ## Releasing
 
-The version lives in `gradle.properties` (`VERSION_NAME`) and is also reported in each event's library context. `./gradlew publishToMavenLocal` publishes both modules, unsigned, to your local Maven repository for testing.
+The version lives in `gradle.properties` (`VERSION_NAME`) and is also reported in each event's library context. `./gradlew publishToMavenLocal` publishes the library modules, unsigned, to your local Maven repository for testing.
 
-To publish a release to Maven Central, a maintainer tags the release commit with the version and starts the "Publish to Maven Central" workflow with that tag. It uploads both modules, signed, with their sources and javadoc jars; the upload is then released from the Central Portal. The workflow reads the Central Portal token and the signing key from repository secrets.
+To publish a release to Maven Central, a maintainer tags the release commit with the version and starts the "Publish to Maven Central" workflow with that tag. It uploads every library module, signed, with their sources and javadoc jars; the upload is then released from the Central Portal. The workflow reads the Central Portal token and the signing key from repository secrets.
 
 ## Pull requests
 

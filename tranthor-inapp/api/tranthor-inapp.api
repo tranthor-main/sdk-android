@@ -1,0 +1,266 @@
+public abstract class com/tranthor/inapp/InAppAction {
+}
+
+public final class com/tranthor/inapp/InAppAction$Dismiss : com/tranthor/inapp/InAppAction {
+	public static final field INSTANCE Lcom/tranthor/inapp/InAppAction$Dismiss;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppAction$Url : com/tranthor/inapp/InAppAction {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/tranthor/inapp/InAppAction$Url;
+	public static synthetic fun copy$default (Lcom/tranthor/inapp/InAppAction$Url;Ljava/lang/String;ILjava/lang/Object;)Lcom/tranthor/inapp/InAppAction$Url;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getUrl ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppActionResult : java/lang/Enum {
+	public static final field HANDLED Lcom/tranthor/inapp/InAppActionResult;
+	public static final field NOT_HANDLED Lcom/tranthor/inapp/InAppActionResult;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppActionResult;
+	public static fun values ()[Lcom/tranthor/inapp/InAppActionResult;
+}
+
+public final class com/tranthor/inapp/InAppBanner {
+	public final fun getAutoDismissSeconds ()Ljava/lang/Double;
+	public final fun getPosition ()Lcom/tranthor/inapp/InAppBannerPosition;
+}
+
+public final class com/tranthor/inapp/InAppBannerPosition : java/lang/Enum {
+	public static final field BOTTOM Lcom/tranthor/inapp/InAppBannerPosition;
+	public static final field TOP Lcom/tranthor/inapp/InAppBannerPosition;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppBannerPosition;
+	public static fun values ()[Lcom/tranthor/inapp/InAppBannerPosition;
+}
+
+public final class com/tranthor/inapp/InAppButton {
+	public final fun getAction ()Lcom/tranthor/inapp/InAppAction;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getLabel ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppConfiguration {
+	public fun <init> ()V
+	public fun <init> (ZZDDLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (ZZDDLkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAllowedImageHosts ()Ljava/util/List;
+	public final fun getAllowedLinkPrefixes ()Ljava/util/List;
+	public final fun getAutoDisplay ()Z
+	public final fun getEnabled ()Z
+	public final fun getMinimumIntervalSeconds ()D
+	public final fun getOnAction ()Lkotlin/jvm/functions/Function2;
+	public final fun getPollIntervalSeconds ()D
+	public final fun getShouldShow ()Lkotlin/jvm/functions/Function1;
+}
+
+public final class com/tranthor/inapp/InAppContent {
+	public final fun getBanner ()Lcom/tranthor/inapp/InAppBanner;
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getButtons ()Ljava/util/List;
+	public final fun getCategory ()Ljava/lang/String;
+	public final fun getData ()Ljava/util/Map;
+	public final fun getImage ()Lcom/tranthor/inapp/InAppImage;
+	public final fun getModalStyle ()Lcom/tranthor/inapp/InAppModalStyle;
+	public final fun getTapAction ()Ljava/lang/String;
+	public final fun getTitle ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppDismissReason : java/lang/Enum {
+	public static final field APP Lcom/tranthor/inapp/InAppDismissReason;
+	public static final field AUTO Lcom/tranthor/inapp/InAppDismissReason;
+	public static final field BACK Lcom/tranthor/inapp/InAppDismissReason;
+	public static final field CLOSE_BUTTON Lcom/tranthor/inapp/InAppDismissReason;
+	public static final field SCRIM Lcom/tranthor/inapp/InAppDismissReason;
+	public static final field SWIPE Lcom/tranthor/inapp/InAppDismissReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppDismissReason;
+	public static fun values ()[Lcom/tranthor/inapp/InAppDismissReason;
+}
+
+public final class com/tranthor/inapp/InAppFormat : java/lang/Enum {
+	public static final field BANNER Lcom/tranthor/inapp/InAppFormat;
+	public static final field FULLSCREEN Lcom/tranthor/inapp/InAppFormat;
+	public static final field MODAL Lcom/tranthor/inapp/InAppFormat;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppFormat;
+	public static fun values ()[Lcom/tranthor/inapp/InAppFormat;
+}
+
+public final class com/tranthor/inapp/InAppImage {
+	public final fun getAlt ()Ljava/lang/String;
+	public final fun getPlacement ()Lcom/tranthor/inapp/InAppImagePlacement;
+	public final fun getUrl ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppImagePlacement : java/lang/Enum {
+	public static final field ABOVE Lcom/tranthor/inapp/InAppImagePlacement;
+	public static final field BEHIND Lcom/tranthor/inapp/InAppImagePlacement;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppImagePlacement;
+	public static fun values ()[Lcom/tranthor/inapp/InAppImagePlacement;
+}
+
+public final class com/tranthor/inapp/InAppItem {
+	public final fun getContent ()Lcom/tranthor/inapp/InAppContent;
+	public final fun getCreatedAt ()J
+	public final fun getExpiresAt ()J
+	public final fun getFormat ()Lcom/tranthor/inapp/InAppFormat;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKind ()Lcom/tranthor/inapp/InAppKind;
+	public final fun getPinned ()Z
+	public final fun getPriority ()I
+	public final fun getRead ()Z
+	public final fun getState ()Ljava/lang/String;
+	public final fun getTheme ()Lcom/tranthor/inapp/InAppTheme;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppKind : java/lang/Enum {
+	public static final field CARD Lcom/tranthor/inapp/InAppKind;
+	public static final field MESSAGE Lcom/tranthor/inapp/InAppKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppKind;
+	public static fun values ()[Lcom/tranthor/inapp/InAppKind;
+}
+
+public final class com/tranthor/inapp/InAppLinks {
+	public static final field INSTANCE Lcom/tranthor/inapp/InAppLinks;
+	public final fun canOpen (Ljava/lang/String;Ljava/util/List;)Z
+	public final fun isSafe (Ljava/lang/String;)Z
+}
+
+public final class com/tranthor/inapp/InAppModalStyle : java/lang/Enum {
+	public static final field AUTO Lcom/tranthor/inapp/InAppModalStyle;
+	public static final field DIALOG Lcom/tranthor/inapp/InAppModalStyle;
+	public static final field SHEET Lcom/tranthor/inapp/InAppModalStyle;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppModalStyle;
+	public static fun values ()[Lcom/tranthor/inapp/InAppModalStyle;
+}
+
+public abstract class com/tranthor/inapp/InAppRefreshResult {
+}
+
+public final class com/tranthor/inapp/InAppRefreshResult$Failed : com/tranthor/inapp/InAppRefreshResult {
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/Integer;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/String;)Lcom/tranthor/inapp/InAppRefreshResult$Failed;
+	public static synthetic fun copy$default (Lcom/tranthor/inapp/InAppRefreshResult$Failed;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)Lcom/tranthor/inapp/InAppRefreshResult$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getStatus ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppRefreshResult$Skipped : com/tranthor/inapp/InAppRefreshResult {
+	public fun <init> (Lcom/tranthor/inapp/InAppSkipReason;)V
+	public final fun component1 ()Lcom/tranthor/inapp/InAppSkipReason;
+	public final fun copy (Lcom/tranthor/inapp/InAppSkipReason;)Lcom/tranthor/inapp/InAppRefreshResult$Skipped;
+	public static synthetic fun copy$default (Lcom/tranthor/inapp/InAppRefreshResult$Skipped;Lcom/tranthor/inapp/InAppSkipReason;ILjava/lang/Object;)Lcom/tranthor/inapp/InAppRefreshResult$Skipped;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getReason ()Lcom/tranthor/inapp/InAppSkipReason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppRefreshResult$Unchanged : com/tranthor/inapp/InAppRefreshResult {
+	public static final field INSTANCE Lcom/tranthor/inapp/InAppRefreshResult$Unchanged;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppRefreshResult$Updated : com/tranthor/inapp/InAppRefreshResult {
+	public static final field INSTANCE Lcom/tranthor/inapp/InAppRefreshResult$Updated;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppReportType : java/lang/Enum {
+	public static final field CLICKED Lcom/tranthor/inapp/InAppReportType;
+	public static final field DISMISSED Lcom/tranthor/inapp/InAppReportType;
+	public static final field READ Lcom/tranthor/inapp/InAppReportType;
+	public static final field SHOWN Lcom/tranthor/inapp/InAppReportType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppReportType;
+	public static fun values ()[Lcom/tranthor/inapp/InAppReportType;
+}
+
+public final class com/tranthor/inapp/InAppSkipReason : java/lang/Enum {
+	public static final field BACKING_OFF Lcom/tranthor/inapp/InAppSkipReason;
+	public static final field CUSTOMER_CHANGED Lcom/tranthor/inapp/InAppSkipReason;
+	public static final field DISABLED Lcom/tranthor/inapp/InAppSkipReason;
+	public static final field IDENTITY_TOKEN_MISSING Lcom/tranthor/inapp/InAppSkipReason;
+	public static final field OPTED_OUT Lcom/tranthor/inapp/InAppSkipReason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppSkipReason;
+	public static fun values ()[Lcom/tranthor/inapp/InAppSkipReason;
+}
+
+public final class com/tranthor/inapp/InAppSnapshot {
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCards ()Ljava/util/List;
+	public final fun getMessages ()Ljava/util/List;
+	public final fun getUnreadCount ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/InAppTheme {
+	public final fun getBackground ()Ljava/lang/String;
+	public final fun getButtonBackground ()Ljava/lang/String;
+	public final fun getButtonText ()Ljava/lang/String;
+	public final fun getCornerRadius ()Ljava/lang/Double;
+	public final fun getFontFamily ()Ljava/lang/String;
+	public final fun getSecondaryButtonText ()Ljava/lang/String;
+	public final fun getText ()Ljava/lang/String;
+}
+
+public final class com/tranthor/inapp/TranthorInApp {
+	public static final field Companion Lcom/tranthor/inapp/TranthorInApp$Companion;
+	public final fun dismiss (Ljava/lang/String;Lcom/tranthor/inapp/InAppDismissReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun dismiss$default (Lcom/tranthor/inapp/TranthorInApp;Ljava/lang/String;Lcom/tranthor/inapp/InAppDismissReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun fetchCards (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun fetchMessages (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getUpdates ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun markRead (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun refresh (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun report (Ljava/lang/String;Lcom/tranthor/inapp/InAppReportType;Ljava/lang/String;Lcom/tranthor/inapp/InAppDismissReason;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun report$default (Lcom/tranthor/inapp/TranthorInApp;Ljava/lang/String;Lcom/tranthor/inapp/InAppReportType;Ljava/lang/String;Lcom/tranthor/inapp/InAppDismissReason;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun reportShown (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun shutdown (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun tap (Lcom/tranthor/inapp/InAppItem;Lcom/tranthor/inapp/InAppButton;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun tap$default (Lcom/tranthor/inapp/TranthorInApp;Lcom/tranthor/inapp/InAppItem;Lcom/tranthor/inapp/InAppButton;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/tranthor/inapp/TranthorInApp$Companion {
+	public final fun create (Landroid/content/Context;Lcom/tranthor/sdk/TranthorSDK;Lcom/tranthor/inapp/InAppConfiguration;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun create$default (Lcom/tranthor/inapp/TranthorInApp$Companion;Landroid/content/Context;Lcom/tranthor/sdk/TranthorSDK;Lcom/tranthor/inapp/InAppConfiguration;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class com/tranthor/inapp/ui/ContentCardListView : android/widget/FrameLayout {
+	public fun <init> (Landroid/content/Context;)V
+	public final fun bind (Lcom/tranthor/inapp/TranthorInApp;)V
+	public final fun getEmptyView ()Landroid/widget/TextView;
+}
+
+public final class com/tranthor/inapp/ui/ContentCardView : android/widget/FrameLayout {
+	public fun <init> (Landroid/content/Context;)V
+	public final fun bind (Lcom/tranthor/inapp/TranthorInApp;Lcom/tranthor/inapp/InAppItem;)V
+	public final fun getOnDismiss ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnSeen ()Lkotlin/jvm/functions/Function0;
+	public final fun getOnTap ()Lkotlin/jvm/functions/Function1;
+	public fun onInitializeAccessibilityNodeInfo (Landroid/view/accessibility/AccessibilityNodeInfo;)V
+	public fun onInterceptTouchEvent (Landroid/view/MotionEvent;)Z
+	public fun onTouchEvent (Landroid/view/MotionEvent;)Z
+	public fun performAccessibilityAction (ILandroid/os/Bundle;)Z
+	public final fun setItem (Lcom/tranthor/inapp/InAppItem;)V
+	public final fun setOnDismiss (Lkotlin/jvm/functions/Function0;)V
+	public final fun setOnSeen (Lkotlin/jvm/functions/Function0;)V
+	public final fun setOnTap (Lkotlin/jvm/functions/Function1;)V
+}
+

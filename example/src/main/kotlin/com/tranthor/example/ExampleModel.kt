@@ -8,6 +8,12 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.tranthor.inapp.InAppAction
+import com.tranthor.inapp.InAppActionResult
+import com.tranthor.inapp.InAppConfiguration
+import com.tranthor.inapp.InAppRefreshResult
+import com.tranthor.inapp.InAppSkipReason
+import com.tranthor.inapp.TranthorInApp
 import com.tranthor.sdk.Configuration
 import com.tranthor.sdk.JsonValue
 import com.tranthor.sdk.TranthorSDK
@@ -78,12 +84,20 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
     private val secrets = SecretStore(app)
     private val preferences = app.getSharedPreferences("example", Context.MODE_PRIVATE)
     private val gate = Mutex()
+    /** The UI tests count every request the mock receives, so they run without the in-app feed. */
+    private val withInApp = !launch.uiTesting
 
     var writeKey by mutableStateOf("")
         private set
     var host by mutableStateOf(Configuration.DEFAULT_HOST)
         private set
     var enteredUserId by mutableStateOf("")
+    /** Never saved or logged. A real app gets tokens from its own server. */
+    var identityToken by mutableStateOf("")
+    var inApp by mutableStateOf<TranthorInApp?>(null)
+        private set
+    var inAppStatus by mutableStateOf("Not connected")
+        private set
     var burstCount by mutableIntStateOf(25)
     var slowFlush by mutableStateOf(false)
         private set
@@ -160,6 +174,7 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
 
     suspend fun forgetKey() = gate.withLock {
         push.disable()
+        closeInApp()
         sdk?.shutdown()
         generation++
         sdk = null; configured = false; writeKey = ""; keyFromLaunch = false
@@ -186,6 +201,7 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
                 generation++
                 val current = generation
                 push.disable()
+                closeInApp()
                 sdk?.shutdown()
                 configured = false
                 lastFlush = "Not requested"
@@ -197,6 +213,7 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
                             scope.launch { if (generation == current) recordFailure(entry) }
                         }))
                     configured = true
+                    sdk?.let { openInApp(it) }
                     if (saveKey) runCatching { secrets.write(key) }.onFailure { log("Configured, but saving the key failed. Re-enter it next launch.") }
                     if (saveHost) preferences.edit { putString("host", selectedHost) }
                     refresh()
@@ -209,6 +226,36 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
                 }
             }
         } finally { configuring = false }
+    }
+
+    private suspend fun openInApp(client: TranthorSDK) {
+        if (!withInApp) return
+        inApp = TranthorInApp.create(app, client, InAppConfiguration(
+            // Short, so a second message does not keep you waiting while you try it.
+            minimumIntervalSeconds = 5.0,
+            onAction = { action, item ->
+                if (action is InAppAction.Url) log("In-app link tapped on ${item.id}: ${action.url}")
+                InAppActionResult.HANDLED
+            },
+        ))
+        inAppStatus = "Connected"
+    }
+
+    private suspend fun closeInApp() {
+        inApp?.shutdown()
+        inApp = null
+        inAppStatus = "Not connected"
+    }
+
+    suspend fun refreshInApp() {
+        val client = inApp ?: return
+        inAppStatus = when (val result = client.refresh()) {
+            InAppRefreshResult.Updated, InAppRefreshResult.Unchanged -> "Feed read"
+            is InAppRefreshResult.Skipped -> if (result.reason == InAppSkipReason.IDENTITY_TOKEN_MISSING)
+                "Signed in without an identity token: paste one and Identify" else "Not requested: ${result.reason}"
+            is InAppRefreshResult.Failed -> "Failed: ${result.status ?: "no response"} ${result.code.orEmpty()}"
+        }
+        log("In-app: $inAppStatus")
     }
 
     private fun recordFailure(entry: String) {
@@ -231,7 +278,8 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
         if (selected.isEmpty()) { log("Enter a user ID before Identify."); return@withLock }
         try {
             // The v1 identify API accepts traits/context, not properties.
-            client.identify(userId = selected, traits = properties, context = properties)
+            client.identify(userId = selected, traits = properties, context = properties,
+                identityToken = identityToken.trim().ifEmpty { null })
             refresh()
             log(if (optedOut) "Identify discarded: opted out." else "Identify accepted with live-test tags in traits/context.")
         } catch (error: Exception) { if (error is CancellationException) throw error; log("Identify could not be persisted.") }
@@ -283,7 +331,7 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
 
     suspend fun reset() = gate.withLock {
         val client = sdk?.takeIf { configured && !configuring } ?: return@withLock
-        try { client.reset(); refresh(); enteredUserId = ""; log("Identity reset; a new anonymous ID is active.") }
+        try { client.reset(); refresh(); enteredUserId = ""; identityToken = ""; log("Identity reset; a new anonymous ID is active.") }
         catch (error: Exception) { if (error is CancellationException) throw error; log("Identity reset could not be saved.") }
     }
 }
