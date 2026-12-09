@@ -17,7 +17,7 @@ import org.junit.Test
 /** `HttpInAppTransport` against a real HTTP/1.1 server on the loopback interface. */
 class HttpTransportTest {
     private class Seen(val path: String, val method: String, val headers: Map<String, String>, val body: String)
-    private class Answer(val status: Int, val body: String? = null, val headers: Map<String, String> = emptyMap())
+    private class Answer(val status: Int, val body: String? = null, val headers: Map<String, String> = emptyMap(), val cutShort: Boolean = false)
 
     private lateinit var server: ServerSocket
     private val seen = Collections.synchronizedList(ArrayList<Seen>())
@@ -51,7 +51,7 @@ class HttpTransportTest {
         seen.add(Seen(path, method, headers, String(body, Charsets.UTF_8)))
         val reply = if (path == "/elsewhere") Answer(200, """{"followed":true}""") else answer
         val bytes = reply.body?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
-        val head = StringBuilder("HTTP/1.1 ${reply.status} Status\r\nConnection: close\r\nContent-Length: ${bytes.size}\r\n")
+        val head = StringBuilder("HTTP/1.1 ${reply.status} Status\r\nConnection: close\r\nContent-Length: ${bytes.size + if (reply.cutShort) 64 else 0}\r\n")
         if (reply.body != null) head.append("Content-Type: application/json\r\n")
         for ((name, value) in reply.headers) head.append("$name: $value\r\n")
         socket.getOutputStream().apply { write((head.toString() + "\r\n").toByteArray(Charsets.ISO_8859_1)); write(bytes); flush() }
@@ -117,6 +117,13 @@ class HttpTransportTest {
         val response = post()
         assertEquals(302, response.status)
         assertEquals(listOf("/api/public/apps/in-app/feed"), seen.map { it.path })
+    }
+
+    @Test fun anAcceptedAnswerWhoseBodyIsCutShortKeepsItsStatus() {
+        answer = Answer(200, """{"accepted":1,""", cutShort = true)
+        val response = post("/api/public/apps/in-app/events")
+        assertEquals(200, response.status)
+        assertNull(response.body)
     }
 
     @Test fun anAnswerThatIsNotJsonHasNoBody() {

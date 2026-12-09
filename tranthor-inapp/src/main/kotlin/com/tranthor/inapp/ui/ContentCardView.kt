@@ -77,13 +77,17 @@ public class ContentCardView(context: Context) : FrameLayout(context) {
         setItem(item)
     }
 
+    /** A swipe far enough to dismiss is on its way out and has not been reported yet. */
+    private var swipedAway = false
+
     public fun setItem(item: InAppItem) {
         // Lists and Compose bind again and again: the same item, still on screen, is left as it is, swipe included.
         if (item == this.item && alpha > 0f) return
         val sameCard = this.item?.id == item.id
-        this.item = item
-        // A swipe of the item shown before must not carry this one away.
+        // A swipe of the item shown before must not carry this one away, and still dismisses the one it was made on.
+        if (swipedAway) { swipedAway = false; onDismiss() }
         animate().cancel()
+        this.item = item
         translationX = 0f
         alpha = 1f
         if (!sameCard) {
@@ -216,7 +220,9 @@ public class ContentCardView(context: Context) : FrameLayout(context) {
             }
             MotionEvent.ACTION_UP -> if (translationX != 0f) {
                 if (Math.abs(dx) > width * 0.4f) {
-                    animate().translationX(Math.signum(dx) * width).alpha(0f).setDuration(150).withEndAction(onDismiss)
+                    swipedAway = true
+                    animate().translationX(Math.signum(dx) * width).alpha(0f).setDuration(150)
+                        .withEndAction { if (swipedAway) { swipedAway = false; onDismiss() } }
                 } else {
                     animate().translationX(0f).alpha(1f).setDuration(150)
                 }

@@ -1,6 +1,7 @@
 package com.tranthor.inapp
 
 import android.app.Activity
+import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import com.tranthor.inapp.ui.ContentCardView
@@ -88,6 +89,23 @@ class CardViewTest {
         view.onInitializeAccessibilityNodeInfo(node)
         view.performAccessibilityAction(node.actionList.single { it.label == "Dismiss" }.id, null)
         assertEquals(listOf("tap second", "dismiss second"), acted)
+    }
+
+    @Test fun aCardSwipedAwayAndGivenAnotherItemAtOnceDismissesTheOneThatWasSwiped() {
+        val acted = ArrayList<String>()
+        val view = ContentCardView(activity)
+        view.bind(item(card("first")), { _, _ -> }, { acted.add("dismiss ${it.id}") }, { })
+        activity.setContentView(view)
+        idle()
+        fun touch(action: Int, x: Float) = MotionEvent.obtain(0, 0, action, x, 10f, 0).also { view.onTouchEvent(it); it.recycle() }
+        touch(MotionEvent.ACTION_DOWN, 700f)
+        touch(MotionEvent.ACTION_MOVE, 100f)
+        touch(MotionEvent.ACTION_UP, 100f)
+        view.setItem(item(card("second")))
+        idleFor(1_000)
+        assertEquals(listOf("dismiss first"), acted)
+        assertEquals(0f, view.translationX, 0f)
+        assertEquals(1f, view.alpha, 0f)
     }
 
     @Test fun settingTheSameItemAgainLeavesTheCardAndASwipeInProgressAlone() {
