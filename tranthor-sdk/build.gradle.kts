@@ -65,10 +65,15 @@ android {
     }
 }
 
-// The conformance adapter reaches the in-app client's test hooks, which are internal to its module.
+// The conformance adapters (JVM and instrumented) reach the in-app client's test hooks, which are internal to its module.
+val inAppFriendClasspaths = mapOf(
+    "compileDebugUnitTestKotlin" to "debugUnitTestCompileClasspath",
+    "compileDebugAndroidTestKotlin" to "debugAndroidTestCompileClasspath",
+)
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    if (name == "compileDebugUnitTestKotlin") {
-        val classpath = configurations.getByName("debugUnitTestCompileClasspath")
+    val classpathName = inAppFriendClasspaths[name]
+    if (classpathName != null) {
+        val classpath = configurations.getByName(classpathName)
         compilerOptions.freeCompilerArgs.addAll(provider {
             val inApp = classpath.incoming.artifactView {
                 attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
@@ -97,6 +102,8 @@ dependencies {
     // The JVM conformance adapter drives the in-app client on this core.
     testImplementation(project(":tranthor-inapp"))
 
+    // The instrumented conformance adapter drives it too, through its real HTTP transport.
+    androidTestImplementation(project(":tranthor-inapp"))
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)

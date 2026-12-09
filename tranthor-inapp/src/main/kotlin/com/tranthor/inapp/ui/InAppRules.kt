@@ -1,7 +1,6 @@
 package com.tranthor.inapp.ui
 
 import com.tranthor.inapp.InAppModalStyle
-import java.net.URI
 
 internal enum class ModalLayout { SHEET, DIALOG }
 
@@ -17,13 +16,6 @@ internal fun bannerAutoDismissMillis(seconds: Double?, screenReader: Boolean): L
     if (seconds == null || screenReader) null else (seconds * 1000).toLong()
 
 internal fun reducesMotion(animatorDurationScale: Float): Boolean = animatorDurationScale == 0f
-
-internal fun imageUrlAllowed(url: String, allowedHosts: List<String>?): Boolean {
-    val uri = try { URI(url) } catch (_: Exception) { return false }
-    if (!"https".equals(uri.scheme, ignoreCase = true) || uri.rawUserInfo != null) return false
-    val host = uri.host ?: return false
-    return allowedHosts == null || allowedHosts.any { it.equals(host, ignoreCase = true) }
-}
 
 /** A card is seen once it has been at least half visible for a second without a break. */
 internal class SeenTimer {

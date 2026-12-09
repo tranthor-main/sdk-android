@@ -1,8 +1,6 @@
 package com.tranthor.inapp
 
-import com.tranthor.sdk.CompanionIdentity
 import com.tranthor.sdk.CompanionListener
-import com.tranthor.sdk.CompanionSettings
 import com.tranthor.sdk.CompanionSignal
 import com.tranthor.sdk.JsonValue
 import java.io.File
@@ -20,7 +18,7 @@ import org.junit.Assert.assertEquals
 internal const val BASE_MS = 1_800_000_000_000L
 
 internal class FakeHost(folder: File) : InAppHost {
-    override val settings = CompanionSettings("https://api.example.test", "Basic write==", "com.example.shop", folder)
+    override val settings = InAppHostSettings("https://api.example.test", "Basic write==", "com.example.shop", folder)
     var userId: String? = null
     var anonymousId = "anon-1"
     var optedOut = false
@@ -30,7 +28,7 @@ internal class FakeHost(folder: File) : InAppHost {
     val asked = ArrayList<Pair<String, String?>>()
     private val listeners = ArrayList<CompanionListener>()
 
-    override suspend fun identity() = CompanionIdentity(userId, anonymousId, optedOut, tokenRevision)
+    override suspend fun identity() = InAppHostIdentity(userId, anonymousId, optedOut, tokenRevision)
     override suspend fun token(userId: String, refused: String?): String? {
         asked.add(userId to refused)
         return tokens(userId, refused)

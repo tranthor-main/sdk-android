@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import com.tranthor.inapp.InAppImage
+import com.tranthor.inapp.InAppLinks
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
@@ -22,7 +23,7 @@ internal object HttpImageSource : InAppImageSource {
     }
 
     override suspend fun load(image: InAppImage): Bitmap? = withContext(Dispatchers.IO) {
-        if (!imageUrlAllowed(image.url, image.allowedHosts)) return@withContext null
+        if (!InAppLinks.isImage(image.url, image.allowedHosts)) return@withContext null
         cache.get(image.url) ?: download(image.url, image.allowedHosts)?.let(::decode)?.also { cache.put(image.url, it) }
     }
 
@@ -30,7 +31,7 @@ internal object HttpImageSource : InAppImageSource {
         var url = start
         val deadline = System.nanoTime() + 15_000_000_000L
         repeat(MAX_REDIRECTS + 1) {
-            if (!imageUrlAllowed(url, allowedHosts)) return null
+            if (!InAppLinks.isImage(url, allowedHosts)) return null
             var connection: HttpURLConnection? = null
             try {
                 connection = URL(url).openConnection() as HttpURLConnection

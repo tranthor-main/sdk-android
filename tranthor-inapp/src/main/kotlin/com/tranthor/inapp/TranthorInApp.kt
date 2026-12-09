@@ -2,7 +2,6 @@ package com.tranthor.inapp
 
 import android.content.Context
 import com.tranthor.inapp.ui.createInApp
-import com.tranthor.sdk.CompanionIdentity
 import com.tranthor.sdk.CompanionSignal
 import com.tranthor.sdk.JsonValue
 import com.tranthor.sdk.TranthorSDK
@@ -147,7 +146,7 @@ public class TranthorInApp internal constructor(
      * Records what happened to an item. It takes effect on [updates] at once and is queued on disk until the server has
      * it. Each type counts once per item.
      */
-    public suspend fun report(
+    internal suspend fun report(
         itemId: String,
         type: InAppReportType,
         buttonId: String? = null,
@@ -169,7 +168,8 @@ public class TranthorInApp internal constructor(
 
     /**
      * A tap on an item, or on one of its buttons: reports it, then asks `onAction`, then opens the link if it is under
-     * an allowed prefix. The ready-made views call this.
+     * an allowed prefix. A button that only closes is reported dismissed, and `onAction` is not asked. The ready-made
+     * views call this.
      */
     public suspend fun tap(item: InAppItem, button: InAppButton? = null): Unit = withContext(dispatcher) {
         syncIdentity()
@@ -261,7 +261,7 @@ public class TranthorInApp internal constructor(
         apply(host.identity())
     }
 
-    private fun apply(identity: CompanionIdentity) {
+    private fun apply(identity: InAppHostIdentity) {
         if (identity.optedOut) {
             if (optedOut) return
             optedOut = true
@@ -551,14 +551,13 @@ public class TranthorInApp internal constructor(
             if (stopped) return@withLock
             val response = sent.response
             if (response == null || sent.tokenUnavailable) { held.add(customer); continue }
-            when (InAppReportQueue.disposition(response.status, response.code)) {
+            when (InAppReportQueue.disposition(response.status)) {
                 InAppReportQueue.Disposition.REMOVE -> {
                     reportFailures = 0
                     queue.remove(batch)
                     continue
                 }
                 InAppReportQueue.Disposition.RETRY -> reportBackOff(response.retryAfter)
-                InAppReportQueue.Disposition.KEEP -> reportWait = clock.now() + InAppReportQueue.MISSING_ROUTE_WAIT_MS
             }
             break
         }
@@ -651,10 +650,10 @@ public class TranthorInApp internal constructor(
     private suspend fun performTap(item: InAppItem, button: InAppButton?) {
         if (stopped) return
         for (report in tapReports(item, button)) record(item.id, report.type, report.buttonId, report.reason)
-        val action = button?.action ?: item.content.tapAction?.let(InAppAction::Url) ?: return
+        // A button that only closes has been reported dismissed: there is nothing for the app to do.
+        val action = (button?.action ?: item.content.tapAction?.let(InAppAction::Url)) as? InAppAction.Url ?: return
         val onAction = configuration.onAction
         if (onAction != null && withContext(main) { runCatching { onAction(action, item) }.getOrNull() } == InAppActionResult.HANDLED) return
-        if (action !is InAppAction.Url) return
         if (InAppLinks.canOpen(action.url, configuration.allowedLinkPrefixes)) {
             withContext(main) { opener(action.url) }
         } else if (warnedLinks.add(item.id)) {

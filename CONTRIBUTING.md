@@ -24,7 +24,18 @@ CI runs `./gradlew build`, the FCM script tests and the JVM conformance suite. T
 
 `conformance/` is a language-neutral test suite for the event protocol: a protocol document, scenario files, a JSON schema and a mock server. Scenarios, schema and server are copied unmodified from the suite's source, so do not change them here. One runner (`tranthor-sdk/src/conformance`) is compiled into both the JVM and the instrumented tests, and both read `conformance/` directly.
 
-The JVM adapter declares every capability except lifecycle, because a plain JVM has no `ProcessLifecycleOwner`; it declares `in-app` too and drives the real in-app client (`JvmInApp.kt`, which reaches the client's internal test hooks through Kotlin friend paths set in `tranthor-sdk/build.gradle.kts`, and has its own socket transport because the JDK's `HttpURLConnection` loses the body of a 401). The instrumented adapter declares every capability except `in-app` and drives a real Home press. Both declare `durable-queue`: an exhausted batch is kept, and delivery pauses (see `ExhaustionPause`). The identity timings (provider timeout and provider backoff) are internal `TranthorSDK.create` parameters, which both adapters use to run the identity scenarios in real time with scaled values.
+The JVM adapter declares every capability except lifecycle, because a plain JVM has no `ProcessLifecycleOwner`; the instrumented adapter declares every capability and drives a real Home press. Both declare `in-app` and drive the real in-app client with its own `HttpInAppTransport` (`InAppDriver.kt` in the shared runner, which reaches the client's internal test hooks through Kotlin friend paths set in `tranthor-sdk/build.gradle.kts`). Both declare `durable-queue`: an exhausted batch is kept, and delivery pauses (see `ExhaustionPause`). The identity timings (provider timeout and provider backoff) are internal `TranthorSDK.create` parameters, which both adapters use to run the identity scenarios in real time with scaled values.
+
+## In-app screenshots
+
+`tranthor-inapp/src/test/screenshots` holds reference images of the in-app renderer, drawn by Robolectric in `ScreenshotTest`. The images match only on the operating system they were recorded on (macOS; at most 0.5% of the pixels may differ), so the comparison is opt-in and CI does not run it: without the property below these tests are skipped.
+
+```sh
+./gradlew :tranthor-inapp:testDebugUnitTest -Ptranthor.screenshots=verify   # compare with the reference images
+./gradlew :tranthor-inapp:testDebugUnitTest -Ptranthor.screenshots=record   # write them again
+```
+
+After a deliberate change to how something looks, record, look at every image that changed, and commit them with the change.
 
 ## Public API
 

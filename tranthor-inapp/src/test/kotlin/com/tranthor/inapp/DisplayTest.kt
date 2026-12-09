@@ -111,6 +111,18 @@ internal class DisplayTest : InAppTestBase() {
         assertTrue(opened.isEmpty())
     }
 
+    @Test fun aButtonThatOnlyClosesIsNotPassedToOnAction() = inApp {
+        val screen = screen()
+        val asked = ArrayList<InAppAction>()
+        transport.feed = { served(message("a")) }
+        client(InAppConfiguration(onAction = { action, _ -> asked.add(action); InAppActionResult.NOT_HANDLED }))
+        screen.tap(screen.presented.last().item.content.buttons[1]); settle()
+        advance(2.0)
+        assertTrue(asked.isEmpty())
+        assertTrue(opened.isEmpty())
+        assertList(listOf("a shown", "a dismissed secondary close_button"), reports)
+    }
+
     @Test fun opensAnAllowedLink() = inApp {
         val screen = screen()
         transport.feed = { served(message("a")) }

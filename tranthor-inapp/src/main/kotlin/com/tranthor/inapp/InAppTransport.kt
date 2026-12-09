@@ -39,7 +39,8 @@ internal class HttpInAppTransport(private val io: CoroutineDispatcher = Dispatch
             connection.requestMethod = "POST"
             connection.connectTimeout = 30_000
             connection.readTimeout = 30_000
-            connection.setFixedLengthStreamingMode(request.body.size)
+            // No streaming mode: the body is small, and with it the JDK throws away the body of a 401, which is where
+            // `identity_token_expired` is read from.
             for ((name, value) in request.headers) connection.setRequestProperty(name, value)
             connection.outputStream.use { it.write(request.body) }
             val status = connection.responseCode

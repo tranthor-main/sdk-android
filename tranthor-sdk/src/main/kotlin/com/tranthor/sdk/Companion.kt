@@ -4,7 +4,7 @@ import java.io.File
 
 /** What tranthor-inapp needs to call the same API the same way. [writeKey] is never printed. */
 @InternalTranthorApi
-public class CompanionSettings(
+public class CompanionSettings internal constructor(
     /** The configured host, without trailing slashes. */
     public val host: String,
     public val writeKey: String,
@@ -18,7 +18,7 @@ public class CompanionSettings(
 
 /** Who is signed in. [tokenRevision] rises each time `identify` is given an identity token. */
 @InternalTranthorApi
-public class CompanionIdentity(
+public class CompanionIdentity internal constructor(
     public val userId: String?,
     public val anonymousId: String,
     public val optedOut: Boolean,

@@ -19,7 +19,10 @@ public class InAppConfiguration(
     public val pollIntervalSeconds: Double = 60.0,
     /** Return false to leave a message pending; it is offered again after the next fetch. Main thread. */
     public val shouldShow: ((InAppItem) -> Boolean)? = null,
-    /** Called first for every tap with an action. Return HANDLED when your app did what it asks. Main thread. */
+    /**
+     * Called first for every tap that goes somewhere: a button with a link, or an item with a tap link. Return HANDLED
+     * when your app did what it asks. A button that only closes is not passed here. Main thread.
+     */
     public val onAction: ((InAppAction, InAppItem) -> InAppActionResult)? = null,
     /**
      * Links the SDK may open itself when [onAction] is absent or answers NOT_HANDLED, such as `shop://` or
@@ -69,7 +72,15 @@ public sealed class InAppRefreshResult {
     /** The server said nothing changed. */
     public object Unchanged : InAppRefreshResult() { override fun toString(): String = "Unchanged" }
     /** Nothing was requested. */
-    public data class Skipped(val reason: InAppSkipReason) : InAppRefreshResult()
+    public class Skipped internal constructor(public val reason: InAppSkipReason) : InAppRefreshResult() {
+        override fun equals(other: Any?): Boolean = other is Skipped && other.reason == reason
+        override fun hashCode(): Int = reason.hashCode()
+        override fun toString(): String = "Skipped(reason=$reason)"
+    }
     /** The request failed. [status] is null when there was no response; [code] is the server's error code. */
-    public data class Failed(val status: Int?, val code: String?) : InAppRefreshResult()
+    public class Failed internal constructor(public val status: Int?, public val code: String?) : InAppRefreshResult() {
+        override fun equals(other: Any?): Boolean = other is Failed && other.status == status && other.code == code
+        override fun hashCode(): Int = (status ?: 0) * 31 + (code?.hashCode() ?: 0)
+        override fun toString(): String = "Failed(status=$status, code=$code)"
+    }
 }

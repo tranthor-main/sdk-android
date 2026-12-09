@@ -10,8 +10,6 @@ internal class InAppReportQueue(private val files: InAppFiles) {
         REMOVE,
         /** Try again after a backoff. */
         RETRY,
-        /** Keep it and ask again much later. */
-        KEEP,
     }
 
     private val reports = ArrayList(files.loadReports())
@@ -51,16 +49,13 @@ internal class InAppReportQueue(private val files: InAppFiles) {
         const val MAXIMUM = 500
         const val MAXIMUM_AGE_MS = 7L * 86_400_000
         const val BATCH_SIZE = 100
-        /** How long to wait while the events route is not there. */
-        const val MISSING_ROUTE_WAIT_MS = 300_000L
 
         /**
-         * Remove the batch on 2xx and on any 4xx except 408, 425 and 429; retry those and 5xx. One exception: a 404
-         * that is not `in_app_disabled` means the server does not take reports yet, so they are kept.
+         * Remove the batch on 2xx and on any 4xx except 408, 425 and 429; retry those and 5xx. A 404 is a 4xx like the
+         * others, with `in_app_disabled` or without.
          */
-        fun disposition(status: Int, code: String?): Disposition = when {
+        fun disposition(status: Int): Disposition = when {
             status in 200..299 -> Disposition.REMOVE
-            status == 404 && code != "in_app_disabled" -> Disposition.KEEP
             status == 408 || status == 425 || status == 429 -> Disposition.RETRY
             status in 400..499 -> Disposition.REMOVE
             else -> Disposition.RETRY

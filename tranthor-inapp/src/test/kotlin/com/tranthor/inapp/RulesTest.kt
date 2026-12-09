@@ -3,7 +3,6 @@ package com.tranthor.inapp
 import com.tranthor.inapp.ui.ModalLayout
 import com.tranthor.inapp.ui.SeenTimer
 import com.tranthor.inapp.ui.bannerAutoDismissMillis
-import com.tranthor.inapp.ui.imageUrlAllowed
 import com.tranthor.inapp.ui.modalLayout
 import com.tranthor.inapp.ui.reducesMotion
 import com.tranthor.inapp.ui.textScale
@@ -51,12 +50,15 @@ class RulesTest {
     }
 
     @Test fun imagesLoadOverHttpsFromAllowedHostsOnly() {
-        assertTrue(imageUrlAllowed("https://cdn.example.com/a.png", null))
-        assertFalse(imageUrlAllowed("http://cdn.example.com/a.png", null))
-        assertFalse(imageUrlAllowed("file:///a.png", null))
-        assertTrue(imageUrlAllowed("https://CDN.example.com/a.png", listOf("cdn.example.com")))
-        assertFalse(imageUrlAllowed("https://evil.com/a.png", listOf("cdn.example.com")))
-        assertFalse(imageUrlAllowed("https://cdn.example.com@evil.com/a.png", listOf("cdn.example.com")))
-        assertFalse(imageUrlAllowed("https://evil.com/a.png", emptyList()))
+        assertTrue(InAppLinks.isImage("https://cdn.example.com/a.png", null))
+        assertFalse(InAppLinks.isImage("http://cdn.example.com/a.png", null))
+        assertFalse(InAppLinks.isImage("file:///a.png", null))
+        assertTrue(InAppLinks.isImage("https://CDN.example.com/a.png", listOf("cdn.example.com")))
+        assertFalse(InAppLinks.isImage("https://evil.com/a.png", listOf("cdn.example.com")))
+        assertFalse(InAppLinks.isImage("https://cdn.example.com@evil.com/a.png", listOf("cdn.example.com")))
+        assertFalse(InAppLinks.isImage("https://evil.com/a.png", emptyList()))
+        assertFalse(InAppLinks.isImage("https://user@cdn.example.com/a.png", null))
+        assertFalse(InAppLinks.isImage("https://cdn.example.com/a b.png", null))
+        assertFalse(InAppLinks.isImage("https:///a.png", null))
     }
 }

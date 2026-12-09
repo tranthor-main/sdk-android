@@ -60,22 +60,25 @@ internal class ReportTest : InAppTestBase() {
         assertTrue(second.updates.value.messages.isEmpty())
     }
 
-    @Test fun keepsTheReportsWhileTheEventsRouteAnswers404() = inApp {
+    /** A plain 404 is a 4xx like any other: the batch is dropped, not kept for a server that may take it later. */
+    @Test fun removesTheBatchOnAPlain404AndSendsTheNextOneWithoutWaiting() = inApp {
         transport.events = { refusal(404) }
         val client = client()
         client.reportShown("a")
         advance(1.0)
-        assertEquals(1, client.pendingReportCount())
-        advance(299.0)
+        assertEquals(0, client.pendingReportCount())
         assertEquals(1, transport.eventRequests.size)
         transport.events = { InAppResponse(200) }
+        client.reportShown("b")
         advance(1.0)
         assertEquals(0, client.pendingReportCount())
+        assertEquals(2, transport.eventRequests.size)
+        assertEquals(listOf("b"), transport.sent.drop(1).map { it.string("itemId") })
     }
 
     @Test fun removesTheBatchOn200AndOnA4xxThatWillNotChange() = inApp {
         val client = client()
-        for ((index, answer) in listOf(InAppResponse(200), refusal(400), refusal(413), refusal(403, "identity_mismatch"), refusal(404, "in_app_disabled")).withIndex()) {
+        for ((index, answer) in listOf(InAppResponse(200), refusal(400), refusal(413), refusal(403, "identity_mismatch"), refusal(404, "in_app_disabled"), refusal(404), refusal(410)).withIndex()) {
             transport.events = { answer }
             client.reportShown("item-$index")
             advance(1.0)

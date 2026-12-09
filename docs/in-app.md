@@ -77,9 +77,9 @@ To lay cards out yourself, follow `inApp.updates` (a `StateFlow`) and draw each 
 
 ## Taps and links
 
-Your `onAction` is asked first. If it returns `HANDLED`, the SDK only records the tap. Otherwise the SDK opens a link only if it starts with one of `allowedLinkPrefixes`, which is **empty by default**. `javascript:`, `data:`, `file:`, `http:` and `intent:` links are never opened.
+For a tap that goes somewhere (a button with a link, or an item with a tap link), your `onAction` is asked first. If it returns `HANDLED`, the SDK only records the tap. Otherwise the SDK opens a link only if it starts with one of `allowedLinkPrefixes`, which is **empty by default**. `javascript:`, `data:`, `file:`, `http:` and `intent:` links are never opened.
 
-A button that only closes (such as "Not now") is recorded as **dismissed**, with the button's id, not as clicked.
+A button that only closes (such as "Not now") is recorded as **dismissed**, with the button's id, not as clicked, and `onAction` is not asked.
 
 ## When it talks to Tranthor
 

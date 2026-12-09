@@ -26,7 +26,6 @@ internal fun parseInAppItem(value: JsonValue, imageHosts: List<String>? = null):
         priority = if (Math.abs(priority) < 1_000_000) priority.toInt() else 0,
         pinned = value["pinned"]?.booleanValue == true,
         read = value["read"]?.booleanValue == true,
-        state = text(value["state"]) ?: "pending",
         createdAt = value["createdAt"]?.stringValue?.let(::parseIsoMillis) ?: 0L,
         expiresAt = expiresAt,
         content = parseContent(value["content"], imageHosts),
@@ -50,7 +49,7 @@ private fun parseContent(value: JsonValue?, imageHosts: List<String>?): InAppCon
     }.take(2)
     val image = value?.get("image")?.let { raw ->
         val url = raw["url"]?.stringValue ?: return@let null
-        if (!InAppLinks.isSafe(url) || !url.startsWith("https://", ignoreCase = true)) return@let null
+        if (!InAppLinks.isImage(url, null)) return@let null
         val placement = if (raw["placement"]?.stringValue == "behind") InAppImagePlacement.BEHIND else InAppImagePlacement.ABOVE
         InAppImage(url, text(raw["alt"]) ?: "", placement, imageHosts)
     }

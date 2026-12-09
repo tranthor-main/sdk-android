@@ -4,7 +4,7 @@ Send events from an Android app to [Tranthor](https://tranthor.com): identify cu
 
 - `tranthor-sdk` (package `com.tranthor.sdk`): events, identity, consent and delivery.
 - `tranthor-push` (package `com.tranthor.push`): FCM token registration, notification display, and receive, open and dismiss reporting. See [docs/push.md](docs/push.md).
-- `tranthor-inapp` (package `com.tranthor.inapp`) and `tranthor-inapp-compose`: in-app messages and content cards. Not yet on Maven Central. See [docs/in-app.md](docs/in-app.md).
+- `tranthor-inapp` (package `com.tranthor.inapp`) and `tranthor-inapp-compose`: in-app messages and content cards. New in the next release, which publishes them to Maven Central with the other modules; until then, build them from source. See [docs/in-app.md](docs/in-app.md).
 
 ## Requirements
 

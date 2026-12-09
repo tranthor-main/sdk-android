@@ -16,7 +16,12 @@ public enum class InAppImagePlacement { ABOVE, BEHIND }
 /** What a button or a tap does. */
 public sealed class InAppAction {
     /** Open a link, if the app handles it or allows its prefix. */
-    public data class Url(val url: String) : InAppAction()
+    public class Url internal constructor(public val url: String) : InAppAction() {
+        override fun equals(other: Any?): Boolean = other is Url && other.url == url
+        override fun hashCode(): Int = url.hashCode()
+        /** Never includes the link. */
+        override fun toString(): String = "Url"
+    }
 
     /** Close the item. */
     public object Dismiss : InAppAction() {
@@ -87,7 +92,6 @@ public class InAppItem internal constructor(
     public val pinned: Boolean,
     /** Whether the card was marked read, here or on the server. */
     public val read: Boolean,
-    public val state: String,
     /** Epoch milliseconds. */
     public val createdAt: Long,
     /** Epoch milliseconds; after this it is not shown, even from the cache. */
@@ -99,7 +103,7 @@ public class InAppItem internal constructor(
 
     /** The same copy every time, so an unchanged list stays equal to itself. */
     internal fun markedRead(): InAppItem = readCopy
-        ?: InAppItem(id, kind, format, priority, pinned, true, state, createdAt, expiresAt, content, theme).also { readCopy = it }
+        ?: InAppItem(id, kind, format, priority, pinned, true, createdAt, expiresAt, content, theme).also { readCopy = it }
 
     /** Never includes the text of the item. */
     override fun toString(): String = "InAppItem(id=$id, kind=$kind, format=$format)"

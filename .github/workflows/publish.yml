@@ -1,7 +1,7 @@
 name: Publish to Maven Central
 
-# Started by hand for a released tag. Uploads both library modules to Maven
-# Central, signed. The upload is then released from the Central Portal.
+# Started by hand for a released tag. Uploads every library module (tranthor-sdk,
+# tranthor-push, tranthor-inapp and tranthor-inapp-compose) to Maven Central, signed. The upload is then released from the Central Portal.
 on:
   workflow_dispatch:
     inputs:
