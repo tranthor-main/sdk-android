@@ -158,4 +158,55 @@ class RunnerValidationTest {
             assertNull(bad, parseTimestamp(bad))
         }
     }
+    @Test fun inAppNeedsAPlatformAndItsCapabilityInTheScenario() {
+        fun declaration(platform: String?) = Declaration("x", listOf("core", "in-app"), "1.7.0", null, emptyList(), platform)
+        declaration("android").validate(emptyList(), "1.7.0")
+        assertThrows(CheckFailure::class.java) { declaration(null).validate(emptyList(), "1.7.0") }
+        assertThrows(CheckFailure::class.java) { declaration("watch").validate(emptyList(), "1.7.0") }
+        fun scenario(capabilities: String = """["in-app"]""", server: String = """{"inApp":{"feed":[],"events":[]}}""",
+                     steps: String = """[{"op":"inAppRefresh"},{"op":"assertInApp","expect":{"requests":[]}}]""") =
+            j("""{"id":"d","capabilities":$capabilities,"server":$server,"config":{"inApp":{}},"steps":$steps}""")
+        validateReferences(scenario())
+        assertThrows(CheckFailure::class.java) { validateReferences(scenario(capabilities = "[]")) }
+        assertThrows(CheckFailure::class.java) { validateReferences(scenario(server = "{}")) }
+        assertThrows(CheckFailure::class.java) {
+            validateReferences(scenario(steps = """[{"op":"assertInApp","expect":{"requests":[{"route":"feed","identityToken":"t9"}]}}]"""))
+        }
+    }
+
+    @Test fun everyInAppRequestIsCheckedForPlatformIdentityAndReports() {
+        val events = """[{"eventId":"e1","itemId":"m1","type":"shown","at":"2026-12-09T10:00:00.000Z"}]"""
+        fun request(body: String, token: Boolean = false) = j("""{"index":0,"route":"events","method":"POST","path":"/api/public/apps/in-app/events",
+            "headers":{"authorization":"key","content-type":"application/json"${if (token) ""","x-tranthor-identity-token":"a.b.c"""" else ""}},"body":$body}""")
+        fun check(request: J, sent: MutableMap<String, SentReport> = HashMap()) =
+            checkInAppRequest(request, "key", "android", mapOf("t1" to "a.b.c"), sent)
+        check(request("""{"anonymousId":"a","platform":"android","events":$events}"""))
+        for (bad in listOf(
+            """{"anonymousId":"a","events":$events}""",
+            """{"anonymousId":"a","platform":"ios","events":$events}""",
+            """{"anonymousId":"a","platform":"android","pushPermission":"granted","events":$events}""",
+            """{"anonymousId":"a","platform":"android","events":[{"eventId":"e1","itemId":"m1","type":"shown","at":"yesterday"}]}""",
+            """{"anonymousId":"a","platform":"android","events":[]}""",
+        )) assertThrows(bad, CheckFailure::class.java) { check(request(bad)) }
+        // A known customer needs a token, a visitor sends none, and a body names one of the two ids.
+        assertThrows(CheckFailure::class.java) { check(request("""{"userId":"u","platform":"android","events":$events}""")) }
+        assertThrows(CheckFailure::class.java) { check(request("""{"anonymousId":"a","platform":"android","events":$events}""", token = true)) }
+        assertThrows(CheckFailure::class.java) { check(request("""{"userId":"u","anonymousId":"a","platform":"android","events":$events}""", token = true)) }
+        // Sent again, a report is the same report; a different id for the same item and type is not.
+        val sent = HashMap<String, SentReport>()
+        val first = request("""{"anonymousId":"a","platform":"android","events":$events}""")
+        check(first, sent)
+        check(first, sent)
+        val changed = request("""{"anonymousId":"a","platform":"android","events":[{"eventId":"e2","itemId":"m1","type":"shown","at":"2026-12-09T10:00:00.000Z"}]}""")
+        assertThrows(CheckFailure::class.java) { check(changed, sent) }
+        assertTrue(isIso8601("2026-12-09T10:00:00Z"))
+        assertTrue(isIso8601("2026-12-09T10:00:00.123Z"))
+        assertFalse(isIso8601("2026-12-09 10:00:00"))
+    }
+
+    @Test fun theSuiteVersionIsTheSameInEveryPlace() {
+        val version = fixture("VERSION").trim()
+        assertTrue(version.isNotEmpty())
+        assertEquals("Tranthor conformance suite $version.", fixture("SOURCE").trim())
+    }
 }

@@ -19,7 +19,8 @@ import org.junit.Test
 class JvmConformanceTest {
     private class JvmEnvironment(private val results: File?) : ConformanceEnvironment {
         override val adapterName = "TranthorSDK Android JVM host"
-        override val capabilities = listOf("core", "transport", "persistence", "consent", "identity-link", "durable-queue", "identity-token", "app-id")
+        override val capabilities = listOf("core", "transport", "persistence", "consent", "identity-link", "durable-queue", "identity-token", "app-id", "in-app")
+        override val platform = "android"
         override val lifecycleSource: String? = null
         private val loader = JvmConformanceTest::class.java.classLoader!!
         override fun readText(path: String): String =
@@ -31,6 +32,7 @@ class JvmConformanceTest {
         override fun temporaryDirectory(): File = File(System.getProperty("java.io.tmpdir")!!)
         override suspend fun makeSdk(configuration: Configuration, timings: IdentityTimings): TranthorSDK =
             TranthorSDK.create(configuration, JvmPlatform(), identityTimings = timings)
+        override suspend fun inApp(sdk: TranthorSDK, settings: J?): InAppDriver = JvmInAppDriver.create(sdk, settings)
         override suspend fun background() = throw CheckFailure("No lifecycle on the JVM host")
         override fun emit(line: String) {
             println(line)

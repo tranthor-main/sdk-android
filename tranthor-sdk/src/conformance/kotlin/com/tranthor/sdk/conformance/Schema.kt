@@ -123,6 +123,10 @@ internal fun validateReferences(scenario: J) {
     }
     if (scenario["server"]?.get("identity") != null) needs("identity-token", "server.identity")
     if (scenario["config"]?.get("appId") != null) needs("app-id", "config.appId")
+    if (scenario["server"]?.get("inApp") != null || scenario["config"]?.get("inApp") != null || "in-app" in capabilities) {
+        needs("in-app", "an in-app scenario")
+        require(scenario["server"]?.get("inApp") != null, "an in-app scenario must script server.inApp")
+    }
     // Refs of the scripted provider exist from the start; an emit step's ref exists from that step on.
     for (step in scenario["steps"]?.arrayValue ?: emptyList()) {
         val op = step["op"]?.stringValue ?: ""
@@ -130,6 +134,19 @@ internal fun validateReferences(scenario: J) {
             needs("identity-token", "emit identityToken")
             require(step["method"]?.stringValue == "identify" && step["data"]?.get("userId")?.stringValue != null, "identityToken belongs on an identify with a userId")
             define(spec["ref"]?.stringValue ?: "")
+        }
+        if (op == "assertInApp" || op.startsWith("inApp")) needs("in-app", op)
+        if (op == "assertInApp") {
+            val wanted = step["expect"]
+            if (wanted?.get("providerCalls") != null) needs("identity-token", "expect.providerCalls")
+            for (request in wanted?.get("requests")?.arrayValue ?: emptyList()) {
+                request["identityToken"]?.stringValue?.let { ref ->
+                    needs("identity-token", "identityToken")
+                    require(ref in refs, "Unknown token ref $ref")
+                }
+                for (key in request["headers"]?.objectValue?.keys ?: emptySet()) require(key == key.lowercase(), "Header must be lower-case")
+            }
+            continue
         }
         if (op == "anonymousId") require(linking, "anonymousId step must require identity-link")
         (step["call"]?.stringValue ?: step["label"]?.stringValue)?.let { label ->
@@ -183,13 +200,16 @@ internal class Declaration(
     val suiteVersion: String,
     val lifecycleSource: String?,
     val knownFailures: List<KnownFailure>,
+    /** What the SDK reports as its `platform` (suite 1.7.0); required with `in-app`. */
+    val platform: String? = null,
 ) {
     fun validate(scenarios: List<J>, version: String) {
-        val allowed = setOf("core", "transport", "persistence", "lifecycle", "consent", "identity-link", "durable-queue", "identity-token", "app-id")
+        val allowed = setOf("core", "transport", "persistence", "lifecycle", "consent", "identity-link", "durable-queue", "identity-token", "app-id", "in-app")
         require(name.isNotEmpty() && suiteVersion == version && version.isNotEmpty(), "Invalid declaration name/version")
         require(allowed.containsAll(capabilities) && capabilities.toSet().size == capabilities.size, "Invalid capabilities")
         lifecycleSource?.let { require(it == "os-hook" || it == "public-method", "Invalid lifecycle source") }
         if (capabilities.contains("lifecycle")) require(lifecycleSource != null, "Missing lifecycle source")
+        if (capabilities.contains("in-app")) require(platform in setOf("ios", "android", "web"), "in-app needs a platform")
         val ids = HashSet<String>()
         for (failure in knownFailures) {
             require(ids.add(failure.id) && failure.reason.isNotEmpty() && failure.tracking.isNotEmpty(), "Invalid known failure")

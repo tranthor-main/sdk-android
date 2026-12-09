@@ -207,6 +207,9 @@ public class TranthorInApp internal constructor(
 
     internal suspend fun pendingReportCount(): Int = withContext(dispatcher) { queue.size }
 
+    /** Sends the queued reports now, unless the server asked to wait. */
+    internal suspend fun flushNow(): Unit = withContext(dispatcher) { flushReports() }
+
     // ---- Lifecycle and identity ---------------------------------------------------------------
 
     internal fun enterForeground() {
