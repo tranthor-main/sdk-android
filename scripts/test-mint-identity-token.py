@@ -10,7 +10,8 @@ import subprocess
 import sys
 import unittest
 
-SCRIPT = Path(sys.argv.pop(1)) if len(sys.argv) > 1 else Path(__file__).with_name('mint-identity-token.py')
+# TRANTHOR_MINT_SCRIPT tests another copy; the arguments are left to unittest (-v and the like).
+SCRIPT = Path(os.environ.get('TRANTHOR_MINT_SCRIPT') or Path(__file__).with_name('mint-identity-token.py'))
 SECRET = 'tr_idsec_fixture'
 
 
@@ -41,6 +42,9 @@ class MintTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2, seconds)
             self.assertEqual(result.stdout, '')
         self.assertEqual(mint('sam', '604800').returncode, 0)
+        typo = mint('sam', 'soon')
+        self.assertEqual(typo.returncode, 2)
+        self.assertNotIn('Traceback', typo.stderr)
 
     def test_needs_the_secret_and_a_user(self):
         self.assertEqual(mint('sam', secret='').returncode, 2)

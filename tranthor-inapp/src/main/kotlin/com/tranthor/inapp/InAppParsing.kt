@@ -22,7 +22,7 @@ internal fun parseInAppItem(value: JsonValue, imageHosts: List<String>? = null):
     return InAppItem(
         id = id,
         kind = kind,
-        format = InAppFormat.entries.firstOrNull { it.name.lowercase() == value["format"]?.stringValue },
+        format = if (kind == InAppKind.MESSAGE) InAppFormat.entries.firstOrNull { it.name.lowercase() == value["format"]?.stringValue } else null,
         priority = if (Math.abs(priority) < 1_000_000) priority.toInt() else 0,
         pinned = value["pinned"]?.booleanValue == true,
         read = value["read"]?.booleanValue == true,
@@ -91,15 +91,21 @@ private fun parseTheme(value: JsonValue?): InAppTheme {
 
 private val ISO = Regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,9}))?(Z|[+-]\\d{2}:?\\d{2})$")
 
-/** ISO 8601 to epoch milliseconds; java.time is API 26 and minSdk is 23. */
+/** ISO 8601 to epoch milliseconds; java.time is API 26 and minSdk is 23, so is `Math.floorDiv` (API 24): Kotlin's own are used. */
 internal fun parseIsoMillis(value: String): Long? {
     val groups = ISO.matchEntire(value)?.groupValues ?: return null
     val month = groups[2].toLong()
     val day = groups[3].toLong()
-    if (month !in 1..12 || day !in 1..31) return null
+    // A date or time that does not exist is refused, not carried over into the next month or day.
+    val calendarYear = groups[1].toInt()
+    val leap = calendarYear % 4 == 0 && (calendarYear % 100 != 0 || calendarYear % 400 == 0)
+    val daysInMonth = when (month.toInt()) { 2 -> if (leap) 29 else 28; 4, 6, 9, 11 -> 30; else -> 31 }
+    if (month !in 1..12 || day !in 1..daysInMonth) return null
+    if (groups[4].toInt() > 23 || groups[5].toInt() > 59 || groups[6].toInt() > 59) return null
+    if (groups[8] != "Z" && (groups[8].substring(1, 3).toInt() > 23 || groups[8].takeLast(2).toInt() > 59)) return null
     // Days-from-civil (Howard Hinnant).
     val year = groups[1].toLong() - if (month <= 2) 1 else 0
-    val era = Math.floorDiv(year, 400L)
+    val era = (year).floorDiv(400L)
     val yoe = year - era * 400
     val doy = (153 * (if (month > 2) month - 3 else month + 9) + 2) / 5 + day - 1
     val days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
@@ -115,11 +121,11 @@ internal fun parseIsoMillis(value: String): Long? {
 
 /** `yyyy-MM-ddTHH:mm:ss.SSSZ`. */
 internal fun isoTimestamp(epochMillis: Long): String {
-    val millis = Math.floorMod(epochMillis, 1000L)
-    val epochSeconds = Math.floorDiv(epochMillis, 1000L)
-    val secondOfDay = Math.floorMod(epochSeconds, 86_400L)
-    val z = Math.floorDiv(epochSeconds, 86_400L) + 719_468
-    val era = Math.floorDiv(z, 146_097L)
+    val millis = (epochMillis).mod(1000L)
+    val epochSeconds = (epochMillis).floorDiv(1000L)
+    val secondOfDay = (epochSeconds).mod(86_400L)
+    val z = (epochSeconds).floorDiv(86_400L) + 719_468
+    val era = (z).floorDiv(146_097L)
     val doe = z - era * 146_097
     val yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365
     val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)

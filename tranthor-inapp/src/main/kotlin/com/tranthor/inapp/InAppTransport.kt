@@ -46,7 +46,11 @@ internal class HttpInAppTransport(private val io: CoroutineDispatcher = Dispatch
             val status = connection.responseCode
             if (status < 0) throw IOException("No HTTP response")
             val retryAfter = retryAfterSeconds(connection.getHeaderField("Retry-After"))
-            val bytes = read(if (status in 200..299) connection.inputStream else connection.errorStream)
+            // An accepted request whose body then fails to arrive was still accepted: answer its status, with no body,
+            // so a report batch is not sent again. A refusal is different: its body says why, so that failure stands.
+            val bytes = if (status in 200..299) {
+                try { read(connection.inputStream) } catch (_: IOException) { null }
+            } else read(connection.errorStream)
             val body = bytes?.let { runCatching { JsonValue.parse(String(it, Charsets.UTF_8)) }.getOrNull() }
             InAppResponse(status, body, retryAfter)
         } catch (error: RuntimeException) {

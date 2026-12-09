@@ -4,7 +4,7 @@ Thanks for helping. This file covers how to build, test and change the SDK.
 
 ## Setup
 
-You need JDK 17, the Android SDK with `platforms;android-36`, `build-tools;36.1.0` and `platform-tools`, and Node.js 22 or later (for the conformance mock server and the FCM sender script). Point `ANDROID_HOME` at the Android SDK, or create a git-ignored `local.properties` with `sdk.dir`.
+You need JDK 17, the Android SDK with `platforms;android-36`, `build-tools;36.1.0` and `platform-tools`, Node.js 22 or later (for the conformance mock server and the FCM sender script), and Python 3 (for the identity-token script and its tests). Point `ANDROID_HOME` at the Android SDK, or create a git-ignored `local.properties` with `sdk.dir`.
 
 The emulator tests also need `emulator` and `system-images;android-36;google_apis_playstore;arm64-v8a`.
 
@@ -12,7 +12,7 @@ The emulator tests also need `emulator` and `system-images;android-36;google_api
 
 ```sh
 ./gradlew build                  # assemble, lint, unit tests for the library modules, and the API check
-scripts/test-unit.sh             # unit tests, API check and the FCM script tests
+scripts/test-unit.sh             # unit tests, API check, and the identity-token and FCM script tests
 scripts/test-host.sh             # JVM conformance suite against the mock server
 scripts/test-emulator.sh         # instrumented conformance suite on the tranthor-api36 emulator
 scripts/test-emulator.sh --example   # plus the example app's UI tests

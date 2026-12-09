@@ -45,6 +45,10 @@ class ParsingTest {
         assertEquals(4_070_908_800_000L, card.expiresAt)
     }
 
+    @Test fun aCardHasNoFormatWhateverTheServerSent() {
+        assertEquals(null, parse(card("c").replace(""""format":null""", """"format":"modal""""))!!.format)
+    }
+
     @Test fun narrowsWhatItCannotTrust() {
         val item = parse("""{"v":1,"id":"x","kind":"message","format":"hologram","expiresAt":"2099-01-01T00:00:00.000Z",
             "content":{"title":7,"body":"","image":{"url":"http://cdn.example.com/h.jpg"},
@@ -77,5 +81,10 @@ class ParsingTest {
     @Test fun readsDatesWithAnOffsetAndWritesUtcWithMilliseconds() {
         assertEquals(parseIsoMillis("2026-11-24T09:00:00Z"), parseIsoMillis("2026-11-24T13:00:00.000+04:00"))
         assertEquals("2026-11-24T09:00:00.007Z", isoTimestamp(parseIsoMillis("2026-11-24T09:00:00.007Z")!!))
+        assertEquals(parseIsoMillis("2028-03-01T00:00:00Z")!! - 86_400_000, parseIsoMillis("2028-02-29T00:00:00Z"))
+        for (impossible in listOf("2026-02-31T09:00:00Z", "2027-02-29T09:00:00Z", "2026-04-31T09:00:00Z", "2026-11-24T24:00:00Z",
+            "2026-11-24T09:60:00Z", "2026-11-24T09:00:60Z", "2026-11-24T09:00:00+24:00", "2026-11-24T09:00:00+04:60")) {
+            assertEquals(impossible, null, parseIsoMillis(impossible))
+        }
     }
 }

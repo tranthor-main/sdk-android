@@ -61,7 +61,10 @@ internal fun checkInAppRequest(request: J, writeKey: String, platform: String, t
         require(!eventId.isNullOrEmpty(), "$label: eventId")
         val at = event["at"]?.stringValue
         require(at != null && isIso8601(at), "$label: at")
-        val key = "${event["itemId"]?.stringValue} ${event["type"]?.stringValue}"
+        val itemId = event["itemId"]?.stringValue
+        val type = event["type"]?.stringValue
+        require(!itemId.isNullOrEmpty() && !type.isNullOrEmpty(), "$label: itemId/type")
+        val key = "$itemId $type"
         val report = SentReport(eventId!!, at!!)
         val earlier = sent[key]
         if (earlier != null) require(earlier == report, "$label: $key sent again is the same report")

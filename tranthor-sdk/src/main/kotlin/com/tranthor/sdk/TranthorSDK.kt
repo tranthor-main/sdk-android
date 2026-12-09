@@ -218,7 +218,8 @@ public class TranthorSDK private constructor(
         val cached = state.tokens.getFresh(userId, platform.currentTimeMs(), RENEW_BELOW_MS)
         if (cached != null && cached != refused) return@withContext cached
         val renewed = renew(userId)
-        if (stopped || state.userId != userId) return@withContext null
+        // Consent may have gone while the provider was being asked.
+        if (stopped || state.optedOut || state.userId != userId) return@withContext null
         val usable = state.tokens.getFresh(userId, platform.currentTimeMs(), -TOKEN_ACCEPTED_AFTER_EXPIRY_MS)
         usable?.takeIf { renewed || it != refused }
     }
@@ -232,7 +233,7 @@ public class TranthorSDK private constructor(
 
     private fun signalCompanions(signal: CompanionSignal) {
         for (listener in companionListeners) {
-            try { listener.onSignal(signal) } catch (_: Exception) { platform.logDebug("A companion listener failed") }
+            try { listener.onSignal(signal) } catch (_: Throwable) { platform.logDebug("A companion listener failed") }
         }
     }
 

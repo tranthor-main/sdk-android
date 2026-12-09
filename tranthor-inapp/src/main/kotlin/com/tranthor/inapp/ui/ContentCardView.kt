@@ -66,15 +66,24 @@ public class ContentCardView(context: Context) : FrameLayout(context) {
     }
 
     public fun bind(inApp: TranthorInApp, item: InAppItem) {
-        onTap = { inApp.launchTap(item, it) }
-        onDismiss = { inApp.launchDismiss(item.id) }
-        onSeen = { inApp.launchShown(item.id) }
+        bind(item, inApp::launchTap, { inApp.launchDismiss(it.id) }, { inApp.launchShown(it.id) })
+    }
+
+    /** Each callback is given whatever the card shows when it runs, not what it showed when it was bound. */
+    internal fun bind(item: InAppItem, tap: (InAppItem, InAppButton?) -> Unit, dismiss: (InAppItem) -> Unit, seen: (InAppItem) -> Unit) {
+        onTap = { button -> this.item?.let { tap(it, button) } }
+        onDismiss = { this.item?.let(dismiss) }
+        onSeen = { this.item?.let(seen) }
         setItem(item)
     }
 
     public fun setItem(item: InAppItem) {
+        // Lists and Compose bind again and again: the same item, still on screen, is left as it is, swipe included.
+        if (item == this.item && alpha > 0f) return
         val sameCard = this.item?.id == item.id
         this.item = item
+        // A swipe of the item shown before must not carry this one away.
+        animate().cancel()
         translationX = 0f
         alpha = 1f
         if (!sameCard) {

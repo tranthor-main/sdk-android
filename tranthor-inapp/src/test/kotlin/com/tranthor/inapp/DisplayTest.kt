@@ -52,7 +52,9 @@ internal class DisplayTest : InAppTestBase() {
         screen.answer = { if (ready) null else InAppPresentation.NOT_READY }
         transport.feed = { served(message("a")) }
         client()
-        advance(1.0)
+        advance(0.5)
+        assertEquals("One try, then a second's wait", 1, screen.presented.size)
+        advance(0.5)
         ready = true
         advance(1.0)
         assertTrue(screen.presented.size >= 2)

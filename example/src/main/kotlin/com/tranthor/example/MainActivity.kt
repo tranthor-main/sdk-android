@@ -126,7 +126,7 @@ fun ExampleScreen(model: ExampleModel) {
             modifier = Modifier.fillMaxWidth().testTag("identityToken"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button({ model.launch { model.identify(); model.refreshInApp() } }, enabled = enabled, modifier = Modifier.testTag("identify")) { Text("Identify") }
-            OutlinedButton({ model.launch { model.refreshInApp() } }, enabled = enabled, modifier = Modifier.testTag("refreshInApp")) { Text("Refresh") }
+            OutlinedButton({ model.launch { model.refreshInApp() } }, enabled = enabled && inApp != null, modifier = Modifier.testTag("refreshInApp")) { Text("Refresh") }
             OutlinedButton({ showCards = true }, enabled = enabled && inApp != null, modifier = Modifier.testTag("openCards")) {
                 val unread = inApp?.updates?.collectAsState()?.value?.unreadCount ?: 0
                 Text(if (unread > 0) "Cards ($unread)" else "Cards")

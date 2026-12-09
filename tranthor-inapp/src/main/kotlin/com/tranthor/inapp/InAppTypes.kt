@@ -71,7 +71,7 @@ public sealed class InAppRefreshResult {
     public object Updated : InAppRefreshResult() { override fun toString(): String = "Updated" }
     /** The server said nothing changed. */
     public object Unchanged : InAppRefreshResult() { override fun toString(): String = "Unchanged" }
-    /** Nothing was requested. */
+    /** No request was made, or, for [InAppSkipReason.CUSTOMER_CHANGED], its answer was thrown away. */
     public class Skipped internal constructor(public val reason: InAppSkipReason) : InAppRefreshResult() {
         override fun equals(other: Any?): Boolean = other is Skipped && other.reason == reason
         override fun hashCode(): Int = reason.hashCode()

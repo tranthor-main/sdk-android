@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Prints a short-lived identity token for local testing, for the example app's in-app screen.
 
-    TRANTHOR_IDENTITY_SECRET='tr_idsec_...' scripts/mint-identity-token.py <userId> [seconds]
+    read -rs TRANTHOR_IDENTITY_SECRET && export TRANTHOR_IDENTITY_SECRET   # paste the secret, press Return
+    scripts/mint-identity-token.py <userId> [seconds]
 
-The secret is read from the environment so it is never in a command line or a file here. A real app gets
+The secret is read from the environment so it is never in a command line, the shell history or a file here. A real app gets
 tokens from its own server: an identity secret must never be shipped in an app.
 """
 import base64
@@ -25,7 +26,11 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     now = int(time.time())
-    lifetime = int(sys.argv[2]) if len(sys.argv) == 3 else 3600
+    try:
+        lifetime = int(sys.argv[2]) if len(sys.argv) == 3 else 3600
+    except ValueError:
+        print("The lifetime is a whole number of seconds.", file=sys.stderr)
+        return 2
     if not 60 <= lifetime <= 7 * 86400:
         print("The lifetime is 60 seconds to 7 days; Tranthor refuses longer.", file=sys.stderr)
         return 2

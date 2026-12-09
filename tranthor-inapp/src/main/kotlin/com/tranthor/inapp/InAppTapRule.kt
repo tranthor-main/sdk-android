@@ -5,7 +5,7 @@ internal class InAppTapReport(val type: InAppReportType, val buttonId: String? =
 /**
  * What a tap means for the reports: the one place that decides it. A button that only closes, such as "Not now", is a
  * dismissal that keeps its button id; a tap that goes somewhere is a click, and a tap on something with no action is
- * not. A tapped card is also read.
+ * not. A card tapped for anything but closing is also read.
  */
 internal fun tapReports(item: InAppItem, button: InAppButton?): List<InAppTapReport> {
     if (button != null && button.action == InAppAction.Dismiss) {

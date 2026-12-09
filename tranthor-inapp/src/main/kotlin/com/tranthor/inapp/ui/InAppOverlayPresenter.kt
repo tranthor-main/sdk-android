@@ -123,6 +123,8 @@ internal class InAppOverlayPresenter(
         private var shown = false
         private val reportShown = Runnable { shown() }
         private val autoClose = Runnable { close(InAppDismissReason.AUTO) }
+        /** When the banner closes itself, in uptime milliseconds: set once, so moving to another screen does not start its time again. */
+        private var autoCloseAt = 0L
 
         fun moveTo(next: Activity?) {
             if (next === activity) return
@@ -169,7 +171,10 @@ internal class InAppOverlayPresenter(
         private fun startClock() {
             val context = activity ?: return
             val millis = bannerAutoDismissMillis(item.content.banner?.autoDismissSeconds, screenReader(context))
-            if (view?.isBanner == true && millis != null) handler.postDelayed(autoClose, millis)
+            if (view?.isBanner != true || millis == null) return
+            val now = android.os.SystemClock.uptimeMillis()
+            if (autoCloseAt == 0L) autoCloseAt = now + millis
+            handler.postDelayed(autoClose, maxOf(0L, autoCloseAt - now))
         }
 
         private fun detach() {

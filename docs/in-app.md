@@ -31,7 +31,7 @@ It uses the SDK's host, write key, app ID and identity tokens, and follows whoev
 
 Reading a signed-in customer's feed always needs an **identity token**, whatever your workspace's verification mode: a JWT your server signs for that user ID. `TranthorInApp` uses the SDK's own tokens, from `identityTokenProvider` or `identify(userId, identityToken = …)` (see [Identity verification](../README.md#identity-verification)). Without either, nothing is requested for a signed-in customer; anonymous visitors are still served. Never put the identity secret in an app.
 
-When the server says a token has expired, the provider is asked for a new one and the request is sent once more; reports wait on the device until a token is accepted.
+When the server says a token has expired, the provider is asked for a new one and the request is sent once more; reports wait on the device while the token stays expired. A request the server refuses for another reason (a 4xx other than 408, 425 and 429, such as a token it rejects as invalid or a wrong write key) is not sent again: those reports are dropped.
 
 ## Messages
 

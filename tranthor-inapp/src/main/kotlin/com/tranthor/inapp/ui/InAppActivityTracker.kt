@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import java.lang.ref.WeakReference
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -32,7 +33,10 @@ internal object InAppActivityTracker : InAppActivities, Application.ActivityLife
 
     private fun change(activity: Activity?) {
         front = WeakReference(activity)
-        for (listener in listeners) listener(activity)
+        // Called inside the app's own onResume and onPause: a listener that fails must not fail those, or the others.
+        for (listener in listeners) {
+            try { listener(activity) } catch (error: Exception) { Log.w("TranthorInApp", "In-app screen change failed (${error.javaClass.simpleName})") }
+        }
     }
 
     override fun onActivityResumed(activity: Activity) = change(activity)

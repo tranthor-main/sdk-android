@@ -68,6 +68,8 @@ internal class RealInAppDriver private constructor(
     override suspend fun lists(): InAppLists {
         val messages = app.fetchMessages()
         val cards = app.fetchCards()
+        // What was served here can be tapped later, after it has left the snapshot.
+        for (item in messages + cards) seen.putIfAbsent(item.id, item)
         return InAppLists(messages.map { it.id }, cards.map { it.id }, cards.count { !it.read })
     }
 

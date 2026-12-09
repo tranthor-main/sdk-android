@@ -29,7 +29,7 @@ public sealed class InAppAction {
     }
 }
 
-/** A button of a message or card; [id] is `primary` or `secondary`. */
+/** A button of a message or card; [id] is what the server sent, `primary` or `secondary` today. */
 public class InAppButton internal constructor(
     public val id: String,
     public val label: String,
@@ -58,7 +58,10 @@ public class InAppContent internal constructor(
     public val image: InAppImage?,
     /** Up to two buttons; the first is filled. */
     public val buttons: List<InAppButton>,
-    /** The link a tap on the item itself opens. */
+    /**
+     * The link of a tap on the item itself, as the server sent it and not checked. The SDK opens it only if it is safe
+     * and under one of the app's allowed prefixes; an app that opens it itself checks it likewise.
+     */
     public val tapAction: String?,
     /** The template's data entries, handed to the app untouched. */
     public val data: Map<String, String>,

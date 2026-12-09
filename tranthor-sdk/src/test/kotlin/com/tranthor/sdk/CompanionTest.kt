@@ -97,6 +97,17 @@ class CompanionTest {
         assertEquals(2, asked.get())
     }
 
+    @Test fun noTokenForACustomerWhoOptedOutWhileTheProviderWasAsked() = runBlocking {
+        val answer = CompletableDeferred<String>()
+        val sdk = sdk(provider = { answer.await() })
+        sdk.identify("u_1")
+        val call = async { sdk.companionToken("u_1") }
+        delay(100)
+        sdk.optOut()
+        answer.complete(jwt("u_1"))
+        assertNull(call.await())
+    }
+
     @Test fun twoCallersShareOneProviderCall() = runBlocking {
         val asked = AtomicInteger()
         val answer = CompletableDeferred<String>()
@@ -137,8 +148,12 @@ class CompanionTest {
 
     @Test fun aListenerThatThrowsDoesNotBreakTheCall() = runBlocking {
         val sdk = sdk()
+        val later = CopyOnWriteArrayList<CompanionSignal>()
         sdk.addCompanionListener { error("companion bug") }
+        sdk.addCompanionListener { throw NotImplementedError("companion error") }
+        sdk.addCompanionListener { later.add(it) }
         sdk.identify("u_1")
         assertEquals("u_1", sdk.userId)
+        assertEquals("The listeners after a failing one still hear it", listOf(CompanionSignal.IDENTITY_CHANGED), later.toList())
     }
 }

@@ -59,7 +59,10 @@ internal suspend fun createInApp(context: Context, sdk: TranthorSDK, configurati
     }
     inApp.start(foreground)
     withContext(Dispatchers.Main) {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(observer)
+        val lifecycle = ProcessLifecycleOwner.get().lifecycle
+        lifecycle.addObserver(observer)
+        // Adding the observer replays onStart, never onStop: an app that left between the reading above and here is told now.
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) inApp.enterBackground()
         inApp.onShutdown {
             android.os.Handler(android.os.Looper.getMainLooper()).post { ProcessLifecycleOwner.get().lifecycle.removeObserver(observer) }
         }

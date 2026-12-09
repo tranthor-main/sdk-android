@@ -1,5 +1,7 @@
 package com.tranthor.inapp.compose
 
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,7 +43,10 @@ public fun ContentCardList(
     empty: @Composable () -> Unit = {},
 ) {
     val snapshot by inApp.updates.collectAsState()
-    LaunchedEffect(inApp) { inApp.fetchCards() }
+    LaunchedEffect(inApp) {
+        // A failed read leaves the cards there are; it must not fail the composition.
+        try { inApp.fetchCards() } catch (error: CancellationException) { throw error } catch (error: Exception) { Log.w("TranthorInApp", "Cards not refreshed (${error.javaClass.simpleName})") }
+    }
     if (snapshot.cards.isEmpty()) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { empty() }
     } else {

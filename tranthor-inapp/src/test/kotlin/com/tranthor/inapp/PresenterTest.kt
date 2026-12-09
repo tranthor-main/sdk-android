@@ -16,6 +16,7 @@ import androidx.activity.ComponentActivity
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.tranthor.inapp.ui.InAppActivityTracker
 import com.tranthor.inapp.ui.InAppImageSource
 import com.tranthor.inapp.ui.InAppMessageView
 import com.tranthor.inapp.ui.InAppOverlayPresenter
@@ -256,13 +257,39 @@ class PresenterTest {
         assertEquals(listOf("shown"), events.log)
     }
 
-    @Test fun nothingIsShownWithoutAScreenOrWhileSomethingElseIsInTheWay() {
+    @Test fun nothingIsShownWithoutAScreenOrWhileTheScreenIsNotReady() {
         ready = false
         assertEquals(InAppPresentation.NOT_READY, present(message("a")).getCompleted())
         ready = true
         activities.resume(null)
         assertEquals(InAppPresentation.NOT_READY, present(message("a")).getCompleted())
         assertTrue(events.log.isEmpty())
+    }
+
+    @Test fun aScreenChangeListenerThatFailsDoesNotFailTheActivityOrTheOtherListeners() {
+        val heard = ArrayList<Activity?>()
+        val failing = InAppActivityTracker.observe { error("listener bug") }
+        val later = InAppActivityTracker.observe { heard.add(it) }
+        try {
+            InAppActivityTracker.onActivityResumed(activity)
+            InAppActivityTracker.onActivityPaused(activity)
+            assertEquals(listOf(activity, null), heard)
+        } finally {
+            failing.close()
+            later.close()
+        }
+    }
+
+    @Test fun aBannerThatMovesToTheNextScreenKeepsItsTimeAndDoesNotStartAgain() {
+        present(message("a", format = "banner", extra = ""","banner":{"position":"top","autoDismissSeconds":8}"""))
+        idleFor(4_000)
+        activities.resume(null)
+        idle()
+        activities.resume(Robolectric.buildActivity(ComponentActivity::class.java).setup().get())
+        idleFor(2_000)
+        assertEquals(listOf("shown"), events.log)
+        idleFor(1_500)
+        assertEquals(listOf("shown", "dismissed auto"), events.log)
     }
 
     @Test fun theMessageMovesToTheNextScreenWithoutBeingReportedAgain() {

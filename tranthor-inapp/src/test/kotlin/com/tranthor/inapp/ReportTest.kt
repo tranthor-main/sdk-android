@@ -133,7 +133,9 @@ internal class ReportTest : InAppTestBase() {
         val client = client()
         client.reportShown("ancient")
         advance(8 * 86_400.0)
-        for (index in 1..510) client.reportShown("item-$index")
+        client.reportShown("item-1")
+        assertEquals("The report older than 7 days went, well under the 500", 1, client.pendingReportCount())
+        for (index in 2..510) client.reportShown("item-$index")
         assertEquals(500, client.pendingReportCount())
         val sizes = ArrayList<Int>()
         transport.events = { sizes.add(it.json["events"]!!.arrayValue!!.size); InAppResponse(200) }

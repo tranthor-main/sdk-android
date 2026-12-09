@@ -69,9 +69,34 @@ class CardViewTest {
     @Test fun reusingTheViewForAnotherCardShowsOnlyThatCard() {
         val view = view(withButton)
         view.translationX = 40f
+        view.alpha = 0.4f
         view.setItem(item(card("next")))
         assertEquals(listOf("Card next"), view.texts())
         assertEquals(0f, view.translationX, 0f)
-        assertEquals(View.VISIBLE, view.visibility)
+        assertEquals(1f, view.alpha, 0f)
+    }
+
+    @Test fun aBoundCardGivenAnotherItemActsOnTheItemItShows() {
+        val acted = ArrayList<String>()
+        val view = ContentCardView(activity)
+        view.bind(item(card("first", tapAction = SHOP)), { shown, _ -> acted.add("tap ${shown.id}") }, { acted.add("dismiss ${it.id}") }, { acted.add("seen ${it.id}") })
+        view.setItem(item(card("second", tapAction = SHOP)))
+        activity.setContentView(view)
+        idle()
+        view.performClick()
+        val node = AccessibilityNodeInfo.obtain()
+        view.onInitializeAccessibilityNodeInfo(node)
+        view.performAccessibilityAction(node.actionList.single { it.label == "Dismiss" }.id, null)
+        assertEquals(listOf("tap second", "dismiss second"), acted)
+    }
+
+    @Test fun settingTheSameItemAgainLeavesTheCardAndASwipeInProgressAlone() {
+        val shown = item(withButton)
+        val view = ContentCardView(activity).apply { setItem(shown) }
+        val button = view.tagged("tranthor.button.primary")
+        view.translationX = 40f
+        view.setItem(shown)
+        assertEquals(40f, view.translationX, 0f)
+        assertTrue(button === view.tagged("tranthor.button.primary"))
     }
 }
