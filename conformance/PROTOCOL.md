@@ -692,11 +692,8 @@ steps:
       ./gradlew connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.conformanceHost=http://10.0.2.2:43189
 ```
 
-The host-side JS convenience command `node conformance/run.cjs` starts the CLI
-as a separate process on fixed port 43189, then starts the adapter runner; when
-CONFORMANCE_HOST is supplied, it uses the already running CI server. Neither
-adapter nor runner imports or calls server internals; harness unit tests may
-import them. Concurrent jobs MUST use
+Neither adapter nor runner imports or calls server internals; harness unit tests
+may import them. Concurrent jobs MUST use
 separate ports via CONFORMANCE_PORT or separate hosts.
 
 ## Suite changelog

@@ -1,5 +1,6 @@
 package com.tranthor.sdk.conformance
 
+import com.tranthor.inapp.InAppAction
 import com.tranthor.inapp.InAppActionResult
 import com.tranthor.inapp.InAppButton
 import com.tranthor.inapp.InAppClock
@@ -30,7 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * The adapter's own transport, as the JavaScript adapter has its own `fetch`: the JDK's HttpURLConnection loses the body of a
+ * The adapter's own transport: the JDK's HttpURLConnection loses the body of a
  * 401 that has no challenge, so on a plain JVM it would hide `identity_token_expired`. Android's HttpURLConnection is OkHttp
  * and keeps it. A plain HTTP/1.1 exchange with the loopback mock; redirects are not followed.
  */
@@ -145,8 +146,8 @@ internal class JvmInAppDriver private constructor(
             val opened = Collections.synchronizedList(ArrayList<String>())
             val displayed = Collections.synchronizedList(ArrayList<Displayed>())
             val onAction = when (settings?.get("onAction")?.stringValue) {
-                "handled" -> { _: com.tranthor.inapp.InAppAction, _: InAppItem -> InAppActionResult.HANDLED }
-                "notHandled" -> { _: com.tranthor.inapp.InAppAction, _: InAppItem -> InAppActionResult.NOT_HANDLED }
+                "handled" -> { _: InAppAction, _: InAppItem -> InAppActionResult.HANDLED }
+                "notHandled" -> { _: InAppAction, _: InAppItem -> InAppActionResult.NOT_HANDLED }
                 else -> null
             }
             val configuration = InAppConfiguration(

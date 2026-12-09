@@ -12,7 +12,7 @@ import org.junit.Test
 
 /**
  * JVM host adapter: the real SDK queue, HttpURLConnection transport and persistence (temp+rename
- * atomic files) against the Node mock. Declares core/transport/persistence/consent/identity-link/durable-queue/identity-token/app-id and
+ * atomic files) against the Node mock. Declares core/transport/persistence/consent/identity-link/durable-queue/identity-token/app-id/in-app (the real in-app client) and
  * honestly omits lifecycle: a plain JVM has no ProcessLifecycleOwner.
  * Run with scripts/test-host.sh (Gradle property tranthor.conformance).
  */
