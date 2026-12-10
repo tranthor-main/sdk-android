@@ -6,11 +6,11 @@ In-app messaging has to be turned on for your workspace.
 
 ## Set up
 
-These two modules are not on Maven Central yet. Add your checkout as a composite build (`includeBuild`, see [Install](../README.md#install)) rather than publishing to `mavenLocal()`: they need a core newer than the released 0.3.1, which `mavenCentral()` would serve instead. Then add the one you need:
+In-app ships in the 0.4.0 beta. Add the one you need; each brings the matching `tranthor-sdk`:
 
 ```kotlin
-implementation("com.tranthor:tranthor-inapp:0.3.1")          // Views
-implementation("com.tranthor:tranthor-inapp-compose:0.3.1")  // Compose; includes tranthor-inapp
+implementation("com.tranthor:tranthor-inapp:0.4.0-beta.0")          // Views
+implementation("com.tranthor:tranthor-inapp-compose:0.4.0-beta.0")  // Compose; includes tranthor-inapp
 ```
 
 Create one instance after the SDK and keep it:

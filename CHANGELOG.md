@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0-beta.0] - 2026-12-10
+
 ### Added
 
 - `tranthor-inapp`: in-app messages (modal, banner, full screen) and content cards, drawn with Views, with an on-disk feed cache and report queue. `tranthor-inapp-compose` adds `ContentCardList` and `ContentCard`. See [docs/in-app.md](docs/in-app.md).
