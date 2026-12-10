@@ -195,8 +195,11 @@ public class TranthorSDK private constructor(
     private val companionListeners = java.util.concurrent.CopyOnWriteArrayList<CompanionListener>()
     /** Rises each time `identify` is given an identity token. */
     private var suppliedTokenRevision = 0L
-    /** Opt-outs that took effect (not one made while already opted out), for the in-app module. */
-    private var optOutCount = 0L
+    /**
+     * Opt-outs that took effect (not one made while already opted out), for the in-app module. Kept on disk too, so an
+     * opt-out and opt-in made before the module starts are still seen as one.
+     */
+    private var optOutCount = store.optOutCount
 
     @InternalTranthorApi
     public fun companionSettings(): CompanionSettings = CompanionSettings(
@@ -557,6 +560,9 @@ public class TranthorSDK private constructor(
             if (!state.optedOut) {
                 state.pendingRemovals = optOutRemovals(state, state.installation?.takeIf { state.userId != null }, ::nextInstallationTime)
                 optOutCount++
+                // Before the consent write, so an opt-out that is durable is always counted. A failure only costs the
+                // module that starts after a restart its chance to notice; the live count still reaches a running one.
+                runCatching { store.saveOptOutCount(optOutCount) }.onFailure { platform.logDebug("The opt-out count could not be saved") }
             }
             state.optedOut = true
             sentInstallation = null

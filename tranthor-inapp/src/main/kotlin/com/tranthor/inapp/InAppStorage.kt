@@ -35,6 +35,8 @@ internal class InAppCachedState(
     var etag: String? = null,
     var items: List<JsonValue> = emptyList(),
     val marks: LinkedHashMap<String, InAppMark> = LinkedHashMap(),
+    /** The core's opt-out count when this was written. A different count now means an opt-out came since, so this goes. Null counts as none. */
+    val optOuts: Long? = null,
 )
 
 internal class InAppReport(
@@ -71,7 +73,7 @@ internal class InAppFiles(root: File, host: String, writeKey: String) {
         val root = read(stateFile) ?: return null
         val customer = InAppCustomer.read(root["customer"]) ?: return null
         val state = InAppCachedState(customer, root["shape"]?.stringValue, root["etag"]?.stringValue,
-            root["items"]?.arrayValue.orEmpty())
+            root["items"]?.arrayValue.orEmpty(), optOuts = root["optOuts"]?.numberValue?.toLong())
         for ((id, mark) in root["marks"]?.objectValue.orEmpty()) {
             val expiresAt = mark["expiresAt"]?.numberValue ?: continue
             state.marks[id] = InAppMark(mark["types"]?.arrayValue.orEmpty().mapNotNull { it.stringValue }.toSet(), expiresAt.toLong())
@@ -85,6 +87,7 @@ internal class InAppFiles(root: File, host: String, writeKey: String) {
         json["customer"] = JsonValue.ObjectValue(state.customer.json())
         state.shape?.let { json["shape"] = JsonValue.StringValue(it) }
         state.etag?.let { json["etag"] = JsonValue.StringValue(it) }
+        state.optOuts?.let { json["optOuts"] = JsonValue.NumberValue(it.toDouble()) }
         json["items"] = JsonValue.ArrayValue(state.items)
         json["marks"] = JsonValue.of(state.marks.mapValues { (_, mark) ->
             mapOf("types" to mark.types.toList(), "expiresAt" to mark.expiresAt)

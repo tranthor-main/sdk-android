@@ -34,9 +34,10 @@ class CompanionTest {
         provider: (suspend (String) -> String?)? = null,
         appId: String? = null,
         transport: SdkTransport = NoopTransport,
+        namespace: String = "companion-${namespaces++}",
     ): TranthorSDK = configureJvm(
         Configuration("Basic companion==", host = "https://api.example.test/", batchSize = 100, flushIntervalMs = 61_000,
-            storageDirectory = root, storageNamespace = "companion-${namespaces++}", identityTokenProvider = provider, appId = appId),
+            storageDirectory = root, storageNamespace = namespace, identityTokenProvider = provider, appId = appId),
         transport = transport, platform = JvmPlatform(packageName = "com.example.shop"),
     ).also { opened.add(it) }
 
@@ -69,6 +70,35 @@ class CompanionTest {
 
         sdk.optOut()
         assertEquals(true, sdk.companionIdentity().optedOut)
+    }
+
+    @Test fun optOutsAreCountedOnceEachAndTheCountSurvivesARestart() = runBlocking {
+        val first = sdk(namespace = "counted")
+        assertEquals(0L, first.companionIdentity().optOutCount)
+        first.optOut()
+        first.optOut()
+        assertEquals(1L, first.companionIdentity().optOutCount)
+        first.optIn()
+        assertEquals(1L, first.companionIdentity().optOutCount)
+        first.optOut()
+        first.optIn()
+        assertEquals(2L, first.companionIdentity().optOutCount)
+        first.shutdown()
+        assertEquals(2L, sdk(namespace = "counted").companionIdentity().optOutCount)
+    }
+
+    @Test fun aDamagedOrMissingCountFileCountsAsNoneAndNeverStopsTheSdk() = runBlocking {
+        val first = sdk(namespace = "damaged")
+        first.optOut()
+        first.optIn()
+        first.shutdown()
+        val file = root.walkTopDown().first { it.name == "optouts.json" }
+        file.writeText("not json")
+        val damaged = sdk(namespace = "damaged")
+        assertEquals(0L, damaged.companionIdentity().optOutCount)
+        damaged.shutdown()
+        file.delete()
+        assertEquals(0L, sdk(namespace = "damaged").companionIdentity().optOutCount)
     }
 
     @Test fun tokenIsTheCachedOneForTheSignedInUserOnly() = runBlocking {

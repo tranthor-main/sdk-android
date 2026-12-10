@@ -57,7 +57,11 @@ public class TranthorInApp internal constructor(
     private var stopped = false
     private var foreground = false
     private var optedOut = false
-    /** Opt-outs the core had made when identity was last read; a rise means one happened, even if an opt-in followed. */
+    /**
+     * The core's opt-out count when identity was last read, or when the stored files were written. A different count
+     * means an opt-out happened since, even if an opt-in followed. A count that went down (its file was lost) is
+     * treated the same: wiping is the safe way to be wrong.
+     */
     private var optOutCount: Long? = null
     private var customer: InAppCustomer? = null
     /** Rises whenever the customer changes, so a late answer for the previous one is thrown away. */
@@ -110,6 +114,8 @@ public class TranthorInApp internal constructor(
         this@TranthorInApp.foreground = foreground
         if (!configuration.enabled) return@withContext
         cache = files.loadState()
+        // What the files on disk were written under.
+        optOutCount = cache?.optOuts ?: 0L
         listener = host.addListener { signal -> scope.launch { handle(signal) } }
         apply(host.identity())
         if (foreground) {
@@ -265,7 +271,7 @@ public class TranthorInApp internal constructor(
 
     private fun apply(identity: InAppHostIdentity) {
         // An opt-out always wipes this customer's data, even when an opt-in came before this read saw it.
-        val optedOutSince = optOutCount?.let { identity.optOutCount > it } ?: false
+        val optedOutSince = optOutCount?.let { identity.optOutCount != it } ?: false
         optOutCount = identity.optOutCount
         if (identity.optedOut || optedOutSince) {
             if (!optedOut || optedOutSince) wipeForOptOut()
@@ -293,7 +299,7 @@ public class TranthorInApp internal constructor(
         }
         if (next.userId != null) queue.removeAll { it.userId != null && it.userId != next.userId }
         if (cache?.customer != next) {
-            cache = InAppCachedState(next)
+            cache = InAppCachedState(next, optOuts = optOutCount)
             files.saveState(cache)
         }
         items = parse(cache?.items.orEmpty())
@@ -395,7 +401,7 @@ public class TranthorInApp internal constructor(
         refusedWait = 0
         response.body["pollAfterSeconds"]?.numberValue?.takeIf { it > 0 && it.isFinite() }?.let { serverPollSeconds = minOf(it, 86_400.0) }
         if (response.body["unchanged"]?.booleanValue == true) return InAppRefreshResult.Unchanged
-        val next = cache ?: InAppCachedState(customer)
+        val next = cache ?: InAppCachedState(customer, optOuts = optOutCount)
         next.shape = SHAPE
         next.etag = response.body["etag"]?.stringValue
         next.items = served
@@ -508,7 +514,7 @@ public class TranthorInApp internal constructor(
     private fun record(itemId: String, type: InAppReportType, buttonId: String? = null, reason: InAppDismissReason? = null) {
         val customer = customer
         if (!configuration.enabled || stopped || optedOut || itemId.isEmpty() || customer == null) return
-        val state = cache ?: InAppCachedState(customer).also { cache = it }
+        val state = cache ?: InAppCachedState(customer, optOuts = optOutCount).also { cache = it }
         val now = clock.now()
         val mark = state.marks[itemId]
         if (mark != null && type.wire in mark.types) return

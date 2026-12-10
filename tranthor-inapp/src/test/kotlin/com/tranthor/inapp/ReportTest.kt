@@ -251,6 +251,64 @@ internal class ReportTest : InAppTestBase() {
         settle()
     }
 
+    private fun World.diskHolds(vararg words: String) =
+        folder.walkTopDown().filter { it.isFile }.any { file -> file.readText().let { text -> words.any { it in text } } }
+
+    @Test fun anOptOutAndOptInBeforeTheClientStartsStillWipesWhatTheLastLaunchLeft() = inApp {
+        transport.feed = { served(card("c1"), message("m1")) }
+        transport.events = { offline() }
+        val first = client()
+        first.reportShown("m1")
+        assertEquals(1, first.pendingReportCount())
+        first.shutdown()
+        // Nobody is listening for these.
+        host.optOut()
+        host.optIn()
+        val held = CompletableDeferred<InAppResponse>()
+        transport.feed = { held.await() }
+        val second = client()
+        assertEquals(0, second.pendingReportCount())
+        assertTrue(second.updates.value.cards.isEmpty())
+        assertTrue(second.updates.value.messages.isEmpty())
+        assertTrue("the held feed and the done-marks are gone from disk", !diskHolds("c1", "m1"))
+        held.complete(served())
+        settle()
+    }
+
+    @Test fun aCountThatIsNotTheOneTheFilesWereWrittenUnderWipesThem() = inApp {
+        transport.feed = { served(card("c1")) }
+        val first = client()
+        host.optOut()
+        host.optIn()
+        settle()
+        assertEquals(listOf("c1"), first.updates.value.cards.map { it.id })
+        first.shutdown()
+        // The count file was lost: nothing can say whether an opt-out came since.
+        host.optOutCount = 0
+        val held = CompletableDeferred<InAppResponse>()
+        transport.feed = { held.await() }
+        val second = client()
+        assertTrue(second.updates.value.cards.isEmpty())
+        assertTrue(!diskHolds("c1"))
+        held.complete(served())
+        settle()
+    }
+
+    @Test fun filesFromBeforeTheCountExistedAreKeptWhileTheCountIsNone() = inApp {
+        transport.feed = { served(card("c1")) }
+        transport.events = { offline() }
+        val first = client()
+        first.reportShown("c1")
+        first.shutdown()
+        val held = CompletableDeferred<InAppResponse>()
+        transport.feed = { held.await() }
+        val second = client()
+        assertEquals(listOf("c1"), second.updates.value.cards.map { it.id })
+        assertEquals(1, second.pendingReportCount())
+        held.complete(served(card("c1")))
+        settle()
+    }
+
     @Test fun aShutDownClientLeavesTheStoredQueueAlone() = inApp {
         transport.events = { offline() }
         val client = client()
