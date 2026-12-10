@@ -11,6 +11,7 @@ public abstract interface class com/tranthor/sdk/BatchFailureListener {
 
 public final class com/tranthor/sdk/CompanionIdentity {
 	public final fun getAnonymousId ()Ljava/lang/String;
+	public final fun getOptOutCount ()J
 	public final fun getOptedOut ()Z
 	public final fun getTokenRevision ()J
 	public final fun getUserId ()Ljava/lang/String;

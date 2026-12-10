@@ -57,6 +57,8 @@ public class TranthorInApp internal constructor(
     private var stopped = false
     private var foreground = false
     private var optedOut = false
+    /** Opt-outs the core had made when identity was last read; a rise means one happened, even if an opt-in followed. */
+    private var optOutCount: Long? = null
     private var customer: InAppCustomer? = null
     /** Rises whenever the customer changes, so a late answer for the previous one is thrown away. */
     private var generation = 0
@@ -262,18 +264,13 @@ public class TranthorInApp internal constructor(
     }
 
     private fun apply(identity: InAppHostIdentity) {
-        if (identity.optedOut) {
-            if (optedOut) return
-            optedOut = true
-            customer = null
-            changeCustomer()
-            cache = null
-            items = emptyList()
-            files.saveState(null)
-            queue.removeAll { true }
-            cancelFetchTimers()
-            changed()
-            return
+        // An opt-out always wipes this customer's data, even when an opt-in came before this read saw it.
+        val optedOutSince = optOutCount?.let { identity.optOutCount > it } ?: false
+        optOutCount = identity.optOutCount
+        if (identity.optedOut || optedOutSince) {
+            if (!optedOut || optedOutSince) wipeForOptOut()
+            optedOut = identity.optedOut
+            if (identity.optedOut) return
         }
         optedOut = false
         val next = InAppCustomer.of(identity.userId, identity.anonymousId)
@@ -300,6 +297,18 @@ public class TranthorInApp internal constructor(
             files.saveState(cache)
         }
         items = parse(cache?.items.orEmpty())
+        changed()
+    }
+
+    /** Opt-out: nothing is kept for the customer, in memory or on disk. */
+    private fun wipeForOptOut() {
+        customer = null
+        changeCustomer()
+        cache = null
+        items = emptyList()
+        files.saveState(null)
+        queue.removeAll { true }
+        cancelFetchTimers()
         changed()
     }
 

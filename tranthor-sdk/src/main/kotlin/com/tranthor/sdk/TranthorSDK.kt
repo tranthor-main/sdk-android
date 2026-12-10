@@ -195,6 +195,8 @@ public class TranthorSDK private constructor(
     private val companionListeners = java.util.concurrent.CopyOnWriteArrayList<CompanionListener>()
     /** Rises each time `identify` is given an identity token. */
     private var suppliedTokenRevision = 0L
+    /** Opt-outs that took effect (not one made while already opted out), for the in-app module. */
+    private var optOutCount = 0L
 
     @InternalTranthorApi
     public fun companionSettings(): CompanionSettings = CompanionSettings(
@@ -204,7 +206,7 @@ public class TranthorSDK private constructor(
 
     @InternalTranthorApi
     public suspend fun companionIdentity(): CompanionIdentity = withContext(dispatcher) {
-        CompanionIdentity(state.userId, state.anonymousId, state.optedOut, suppliedTokenRevision)
+        CompanionIdentity(state.userId, state.anonymousId, state.optedOut, suppliedTokenRevision, optOutCount)
     }
 
     /**
@@ -552,7 +554,10 @@ public class TranthorSDK private constructor(
         val outcome = withContext(dispatcher) {
             if (stopped) return@withContext null
             // The single exception to "opt-out discards everything": the server must stop pushing to this phone.
-            if (!state.optedOut) state.pendingRemovals = optOutRemovals(state, state.installation?.takeIf { state.userId != null }, ::nextInstallationTime)
+            if (!state.optedOut) {
+                state.pendingRemovals = optOutRemovals(state, state.installation?.takeIf { state.userId != null }, ::nextInstallationTime)
+                optOutCount++
+            }
             state.optedOut = true
             sentInstallation = null
             store.queue.dropFromMemory()

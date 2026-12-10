@@ -16,15 +16,20 @@ public class CompanionSettings internal constructor(
     override fun toString(): String = "CompanionSettings(host=$host, appId=$appId)"
 }
 
-/** Who is signed in. [tokenRevision] rises each time `identify` is given an identity token. */
+/**
+ * Who is signed in. [tokenRevision] rises each time `identify` is given an identity token. [optOutCount] rises each time
+ * an opt-out takes effect, so one that an opt-in already followed is still seen as one.
+ */
 @InternalTranthorApi
 public class CompanionIdentity internal constructor(
     public val userId: String?,
     public val anonymousId: String,
     public val optedOut: Boolean,
     public val tokenRevision: Long,
+    public val optOutCount: Long,
 ) {
-    override fun toString(): String = "CompanionIdentity(signedIn=${userId != null}, optedOut=$optedOut, tokenRevision=$tokenRevision)"
+    override fun toString(): String =
+        "CompanionIdentity(signedIn=${userId != null}, optedOut=$optedOut, tokenRevision=$tokenRevision, optOutCount=$optOutCount)"
 }
 
 @InternalTranthorApi

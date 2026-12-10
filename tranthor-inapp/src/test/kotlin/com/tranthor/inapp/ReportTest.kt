@@ -1,6 +1,7 @@
 package com.tranthor.inapp
 
 import com.tranthor.sdk.CompanionSignal
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -225,6 +226,29 @@ internal class ReportTest : InAppTestBase() {
         host.signal(CompanionSignal.IDENTITY_CHANGED); settle()
         client.reportShown("b")
         assertEquals(0, client.pendingReportCount())
+    }
+
+    @Test fun anOptOutFollowedAtOnceByAnOptInStillWipesTheFeedMarksAndReports() = inApp {
+        transport.feed = { served(card("c1"), message("m1")) }
+        transport.events = { offline() }
+        val client = client()
+        client.reportShown("m1")
+        assertEquals(1, client.pendingReportCount())
+        assertEquals(listOf("c1"), client.updates.value.cards.map { it.id })
+        // The new feed request waits, so only what the wipe left can be seen.
+        val held = CompletableDeferred<InAppResponse>()
+        transport.feed = { held.await() }
+        // Both signals are handled after both calls: the client never reads the identity while opted out.
+        host.optOut()
+        host.optIn()
+        settle()
+        assertEquals(0, client.pendingReportCount())
+        assertTrue(client.updates.value.cards.isEmpty())
+        assertTrue(client.updates.value.messages.isEmpty())
+        val files = folder.walkTopDown().filter { it.isFile }.map { it.readText() }.toList()
+        assertTrue("the held feed and the done-marks are gone from disk", files.none { it.contains("c1") || it.contains("m1") })
+        held.complete(served())
+        settle()
     }
 
     @Test fun aShutDownClientLeavesTheStoredQueueAlone() = inApp {

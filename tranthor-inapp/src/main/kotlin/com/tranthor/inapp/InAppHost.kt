@@ -15,12 +15,16 @@ internal class InAppHostSettings(
     val directory: File,
 )
 
-/** Who is signed in. [tokenRevision] rises each time `identify` is given an identity token. */
+/**
+ * Who is signed in. [tokenRevision] rises each time `identify` is given an identity token. [optOutCount] rises each time
+ * an opt-out takes effect, so one that an opt-in already followed is still seen as one.
+ */
 internal class InAppHostIdentity(
     val userId: String?,
     val anonymousId: String,
     val optedOut: Boolean,
     val tokenRevision: Long,
+    val optOutCount: Long,
 )
 
 /** What the in-app client needs from the core SDK, so JVM tests can stand in for it. */
@@ -35,7 +39,7 @@ internal class SdkInAppHost(private val sdk: TranthorSDK) : InAppHost {
     override val settings: InAppHostSettings =
         sdk.companionSettings().let { InAppHostSettings(it.host, it.writeKey, it.appId, it.directory) }
     override suspend fun identity(): InAppHostIdentity =
-        sdk.companionIdentity().let { InAppHostIdentity(it.userId, it.anonymousId, it.optedOut, it.tokenRevision) }
+        sdk.companionIdentity().let { InAppHostIdentity(it.userId, it.anonymousId, it.optedOut, it.tokenRevision, it.optOutCount) }
     override suspend fun token(userId: String, refused: String?): String? = sdk.companionToken(userId, refused)
     override fun addListener(listener: CompanionListener): AutoCloseable = sdk.addCompanionListener(listener)
 }

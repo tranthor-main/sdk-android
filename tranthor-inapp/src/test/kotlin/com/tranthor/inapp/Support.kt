@@ -23,12 +23,14 @@ internal class FakeHost(folder: File) : InAppHost {
     var anonymousId = "anon-1"
     var optedOut = false
     var tokenRevision = 0L
+    /** Rises with each opt-out, as the core's does. */
+    var optOutCount = 0L
     /** What the app's provider would answer next; the refused token comes first. */
     var tokens: (userId: String, refused: String?) -> String? = { user, _ -> "token-$user" }
     val asked = ArrayList<Pair<String, String?>>()
     private val listeners = ArrayList<CompanionListener>()
 
-    override suspend fun identity() = InAppHostIdentity(userId, anonymousId, optedOut, tokenRevision)
+    override suspend fun identity() = InAppHostIdentity(userId, anonymousId, optedOut, tokenRevision, optOutCount)
     override suspend fun token(userId: String, refused: String?): String? {
         asked.add(userId to refused)
         return tokens(userId, refused)
@@ -38,6 +40,15 @@ internal class FakeHost(folder: File) : InAppHost {
         return AutoCloseable { listeners.remove(listener) }
     }
     fun signal(signal: CompanionSignal) = listeners.toList().forEach { it.onSignal(signal) }
+    fun optOut() {
+        if (!optedOut) optOutCount++
+        optedOut = true
+        signal(CompanionSignal.IDENTITY_CHANGED)
+    }
+    fun optIn() {
+        optedOut = false
+        signal(CompanionSignal.IDENTITY_CHANGED)
+    }
     fun identify(user: String?) {
         userId = user
         signal(CompanionSignal.IDENTITY_CHANGED)
