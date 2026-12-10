@@ -235,9 +235,10 @@ class ExampleModel(context: Context, launch: LaunchOptions, private val scope: C
             minimumIntervalSeconds = 5.0,
             onAction = { action, item ->
                 if (action is InAppAction.Url) log("In-app link tapped on ${item.id}: ${action.url}")
-                // A test bench: the link is shown in the log instead of being opened, so any link can be tried safely.
-                InAppActionResult.HANDLED
+                // Logged, then left to the SDK: it opens the link only if it starts with an allowed prefix.
+                InAppActionResult.NOT_HANDLED
             },
+            allowedLinkPrefixes = listOf("https://tranthor.com"),
         ))
         inAppStatus = "Connected"
     }
