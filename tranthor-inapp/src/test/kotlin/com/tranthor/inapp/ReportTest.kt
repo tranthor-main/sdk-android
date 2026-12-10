@@ -300,6 +300,13 @@ internal class ReportTest : InAppTestBase() {
         val first = client()
         first.reportShown("c1")
         first.shutdown()
+        // What an earlier build wrote: the same file without the count.
+        val file = folder.walkTopDown().first { it.isFile && it.name == "state.json" && it.parentFile.name.startsWith("inapp-") }
+        val written = file.readText()
+        assertTrue("the first client recorded the count", "\"optOuts\"" in written)
+        file.writeText(com.tranthor.sdk.JsonValue.parse(written).let { value ->
+            com.tranthor.sdk.JsonValue.ObjectValue(value.objectValue!!.filterKeys { it != "optOuts" }).toJson()
+        })
         val held = CompletableDeferred<InAppResponse>()
         transport.feed = { held.await() }
         val second = client()
