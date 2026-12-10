@@ -56,7 +56,7 @@ To clean up, delete/erase the disposable user (including associated events where
 ## Automated local checks
 
 ```sh
-scripts/test-emulator.sh             # instrumented conformance, 65 scenarios
+scripts/test-emulator.sh             # instrumented conformance, every scenario of the suite, the in-app ones through the real HTTP transport
 scripts/test-emulator.sh --example   # plus the example UI tests (Track/Flush, push previews, Home flush)
 ```
 

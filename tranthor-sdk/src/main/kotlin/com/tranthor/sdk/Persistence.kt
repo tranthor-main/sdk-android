@@ -191,6 +191,8 @@ internal class JsonStore(
     val queue: EventQueue
     val stateFile: File
     val consentFile: File
+    /** How many opt-outs took effect, for the in-app module. A file of its own: consent.json is read strictly. */
+    val optOutsFile: File
     val corruptFile: File
     val consentCorruptFile: File
     private var ownsVerifiedFile: Boolean
@@ -202,6 +204,9 @@ internal class JsonStore(
         private set
     /** Set by [load] when the state file was damaged and only its identity was kept: which queued events are the current user's is unknown. */
     var stateWasDamaged: Boolean = false
+        private set
+    /** Set by [load]: the opt-outs made so far. A missing, unreadable or damaged file counts as none and never stops the SDK. */
+    var optOutCount: Long = 0
         private set
     /** Set by [load]: the unsent events a release 0.1.0 state file held, for the one-time move into the queue folder. */
     var legacyEvents: List<QueueItem> = emptyList()
@@ -221,6 +226,7 @@ internal class JsonStore(
         }
         stateFile = File(directory, "state.json")
         consentFile = File(directory, "consent.json")
+        optOutsFile = File(directory, "optouts.json")
         corruptFile = File(directory, "state.corrupt.json")
         consentCorruptFile = File(directory, "consent.corrupt.json")
         queue = EventQueue(File(directory, "queue"), writeBytes, readBytes, moveFile, deleteFile)
@@ -261,6 +267,12 @@ internal class JsonStore(
             else -> false
         }
         interruptedOptOut = decodedOptedIn && consent == true
+        optOutCount = runCatching {
+            readBytes(optOutsFile)?.let { bytes ->
+                val root = JsonValue.parse(String(bytes, Charsets.UTF_8)).objectValue
+                if (root?.get("version")?.let { StoredState.strictInt(it) } == 1) root["count"]?.let { StoredState.strictInt(it) }?.toLong() else null
+            }
+        }.getOrNull()?.takeIf { it >= 0 } ?: 0
         ownsVerifiedFile = true
         return state
     }
@@ -289,6 +301,10 @@ internal class JsonStore(
     /** Consent is deliberately separate: routine queue/identity saves cannot reopen consent. */
     fun saveConsent(optedOut: Boolean) {
         writeBytes("{\"version\":1,\"optedOut\":$optedOut}".toByteArray(Charsets.UTF_8), consentFile)
+    }
+
+    fun saveOptOutCount(count: Long) {
+        writeBytes("{\"version\":1,\"count\":$count}".toByteArray(Charsets.UTF_8), optOutsFile)
     }
 
     private fun decodeConsent(bytes: ByteArray): Boolean? = runCatching {

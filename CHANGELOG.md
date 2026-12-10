@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `tranthor-inapp`: in-app messages (modal, banner, full screen) and content cards, drawn with Views, with an on-disk feed cache and report queue. `tranthor-inapp-compose` adds `ContentCardList` and `ContentCard`. See [docs/in-app.md](docs/in-app.md).
+- The conformance suite is now 1.7.0: the `in-app` capability and twenty-one `in-app-*` scenarios, run by the JVM adapter against the real in-app client.
+- The example app has an In-app section, and `scripts/mint-identity-token.py` makes identity tokens for local testing.
+
+### Changed
+
+- When the SDK asks `identityTokenProvider` for a token, calls that arrive while one is running share its answer.
+
 ## [0.3.1] - 2026-11-28
 
 ### Changed

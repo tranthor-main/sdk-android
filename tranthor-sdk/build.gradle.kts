@@ -1,3 +1,5 @@
+import org.gradle.api.attributes.Attribute
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
@@ -63,6 +65,25 @@ android {
     }
 }
 
+// The conformance adapters (JVM and instrumented) reach the in-app client's test hooks, which are internal to its module.
+val inAppFriendClasspaths = mapOf(
+    "compileDebugUnitTestKotlin" to "debugUnitTestCompileClasspath",
+    "compileDebugAndroidTestKotlin" to "debugAndroidTestCompileClasspath",
+)
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    val classpathName = inAppFriendClasspaths[name]
+    if (classpathName != null) {
+        val classpath = configurations.getByName(classpathName)
+        compilerOptions.freeCompilerArgs.addAll(provider {
+            val inApp = classpath.incoming.artifactView {
+                attributes.attribute(Attribute.of("artifactType", String::class.java), "android-classes-jar")
+                componentFilter { it is org.gradle.api.artifacts.component.ProjectComponentIdentifier && it.projectPath == ":tranthor-inapp" }
+            }.files.files
+            listOf("-Xfriend-paths=" + inApp.joinToString(",") { it.absolutePath })
+        })
+    }
+}
+
 kotlin {
     explicitApi()
     compilerOptions {
@@ -78,7 +99,11 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     // End-to-end push tests drive tranthor-push's public API against this core (push JVM tests cannot build a TranthorSDK).
     testImplementation(project(":tranthor-push"))
+    // The JVM conformance adapter drives the in-app client on this core.
+    testImplementation(project(":tranthor-inapp"))
 
+    // The instrumented conformance adapter drives it too, through its real HTTP transport.
+    androidTestImplementation(project(":tranthor-inapp"))
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.rules)

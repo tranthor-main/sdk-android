@@ -22,12 +22,16 @@ internal interface ConformanceEnvironment {
     val adapterName: String
     val capabilities: List<String>
     val lifecycleSource: String?
+    /** What the SDK reports as its `platform`; required to declare `in-app`. */
+    val platform: String? get() = null
     fun readText(path: String): String
     fun scenarioFiles(): List<String>
     fun temporaryDirectory(): File
     suspend fun makeSdk(configuration: Configuration, timings: IdentityTimings): TranthorSDK
     /** Called before the SDK is created for each executed scenario. */
     suspend fun prepare(scenario: J) {}
+    /** The in-app half of the adapter; null when this target does not declare `in-app`. */
+    suspend fun inApp(sdk: TranthorSDK, settings: J?): InAppDriver? = null
     /** Delivers the real OS lifecycle signal (os-hook) and awaits it. */
     suspend fun background()
     suspend fun finish(scenario: J) {}
@@ -74,7 +78,7 @@ internal class ConformanceSuite(private val environment: ConformanceEnvironment,
             require(ids.add(id), "Duplicate scenario ID")
         }
         val knownFailures = emptyList<KnownFailure>()
-        val declaration = Declaration(environment.adapterName, environment.capabilities, version, environment.lifecycleSource, knownFailures)
+        val declaration = Declaration(environment.adapterName, environment.capabilities, version, environment.lifecycleSource, knownFailures, environment.platform)
         declaration.validate(scenarios, version)
         var passed = 0; var failed = 0; var skipped = 0; var xfailed = 0
         for (scenario in scenarios) {
@@ -111,6 +115,7 @@ internal class ConformanceSuite(private val environment: ConformanceEnvironment,
         environment.emit(obj(
             "adapter" to str(environment.adapterName),
             "capabilities" to arr(environment.capabilities.map(::str)),
+            "platform" to (environment.platform?.let(::str) ?: JsonValue.Null),
             "suiteVersion" to str(version),
             "knownFailures" to arr(knownFailures.map { str(it.id) }),
             "validated" to num(scenarios.size),
@@ -131,6 +136,7 @@ internal class ScenarioRunner(
     private val errors = ErrorLog()
     private val notices = NoticeLog()
     private var sdk: TranthorSDK? = null
+    private var inApp: InAppDriver? = null
     private val calls = HashMap<String, Call>()
     private val operations = HashMap<String, Operation>()
     private val stamps = HashMap<String, Pair<String, String>>()
@@ -239,7 +245,11 @@ internal class ScenarioRunner(
             // The script takes `responses` only; the identity mode is a separate control call.
             http("/control/script", obj("responses" to (scenario["server"]?.get("responses") ?: arr(emptyList()))))
             scenario["server"]?.get("identity")?.get("mode")?.let { http("/control/identity", obj("mode" to it)) }
+            scenario["server"]?.get("inApp")?.let { http("/control/in-app/script", it) }
             sdk = makeSdk()
+            if ("in-app" in (scenario["capabilities"]?.arrayValue ?: emptyList()).mapNotNull { it.stringValue }) {
+                inApp = environment.inApp(sdk!!, scenario["config"]?.get("inApp")) ?: throw CheckFailure("This adapter declares no in-app driver")
+            }
             for (step in scenario["steps"]?.arrayValue ?: emptyList()) execute(step)
         } catch (error: Throwable) {
             if (error is CancellationException) { dispose(); throw error }
@@ -254,6 +264,7 @@ internal class ScenarioRunner(
     }
 
     private suspend fun dispose() {
+        inApp?.close(); inApp = null
         sdk?.shutdown(); sdk = null
         directory.deleteRecursively()
     }
@@ -306,6 +317,17 @@ internal class ScenarioRunner(
             "optIn" -> current.optIn()
             "background" -> environment.background()
             "assert" -> assertExpectation(step)
+            "inAppRefresh", "inAppFlush", "inAppReport", "inAppTap", "assertInApp" -> {
+                val driver = inApp ?: throw CheckFailure("$op needs the in-app capability")
+                when (op) {
+                    "inAppRefresh" -> driver.refresh()
+                    "inAppFlush" -> driver.flush()
+                    "inAppReport" -> driver.report(step["itemId"]?.stringValue ?: "", step["type"]?.stringValue ?: "",
+                        step["buttonId"]?.stringValue, step["reason"]?.stringValue)
+                    "inAppTap" -> driver.tap(step["itemId"]?.stringValue ?: "", step["buttonId"]?.stringValue)
+                    else -> assertInApp(step, driver)
+                }
+            }
             "anonymousId" -> bindAnonymousId(step["ref"]?.stringValue ?: "", current.anonymousId, "step")
             else -> throw CheckFailure("Unknown operation $op")
         }
@@ -313,6 +335,22 @@ internal class ScenarioRunner(
     }
 
     private suspend fun requests(): List<J> = http("/control/requests")["requests"]?.arrayValue ?: emptyList()
+
+    private suspend fun inAppRequests(): List<J> = http("/control/in-app/requests")["requests"]?.arrayValue ?: emptyList()
+
+    private suspend fun assertInApp(step: J, driver: InAppDriver) {
+        val expect = step["expect"] ?: obj()
+        val wantedRequests = expect["requests"]?.arrayValue?.size ?: 0
+        val wantedDisplayed = expect["displayed"]?.arrayValue?.size ?: 0
+        val deadline = now() + (step["timeoutMs"]?.numberValue ?: 3000.0)
+        while (now() < deadline) {
+            if (inAppRequests().size >= wantedRequests && driver.displayed.size >= wantedDisplayed) break
+            delay(10)
+        }
+        delay((step["observeMs"]?.numberValue ?: 100.0).toLong())
+        verifyInApp(expect, inAppRequests(), driver, scenario["config"]?.get("writeKey")?.stringValue ?: "",
+            environment.platform ?: "", tokens.toMap(), synchronized(providerCalls) { providerCalls.toList() })
+    }
 
     private suspend fun assertExpectation(step: J) {
         val expect = step["expect"] ?: obj()

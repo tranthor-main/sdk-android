@@ -1,5 +1,6 @@
 package com.tranthor.sdk.conformance
 
+import com.tranthor.inapp.HttpInAppTransport
 import com.tranthor.sdk.Configuration
 import com.tranthor.sdk.IdentityTimings
 import com.tranthor.sdk.JvmPlatform
@@ -12,14 +13,15 @@ import org.junit.Test
 
 /**
  * JVM host adapter: the real SDK queue, HttpURLConnection transport and persistence (temp+rename
- * atomic files) against the Node mock. Declares core/transport/persistence/consent/identity-link/durable-queue/identity-token/app-id and
+ * atomic files) against the Node mock. Declares core/transport/persistence/consent/identity-link/durable-queue/identity-token/app-id/in-app (the real in-app client and its HttpURLConnection transport) and
  * honestly omits lifecycle: a plain JVM has no ProcessLifecycleOwner.
  * Run with scripts/test-host.sh (Gradle property tranthor.conformance).
  */
 class JvmConformanceTest {
     private class JvmEnvironment(private val results: File?) : ConformanceEnvironment {
         override val adapterName = "TranthorSDK Android JVM host"
-        override val capabilities = listOf("core", "transport", "persistence", "consent", "identity-link", "durable-queue", "identity-token", "app-id")
+        override val capabilities = listOf("core", "transport", "persistence", "consent", "identity-link", "durable-queue", "identity-token", "app-id", "in-app")
+        override val platform = "android"
         override val lifecycleSource: String? = null
         private val loader = JvmConformanceTest::class.java.classLoader!!
         override fun readText(path: String): String =
@@ -31,6 +33,7 @@ class JvmConformanceTest {
         override fun temporaryDirectory(): File = File(System.getProperty("java.io.tmpdir")!!)
         override suspend fun makeSdk(configuration: Configuration, timings: IdentityTimings): TranthorSDK =
             TranthorSDK.create(configuration, JvmPlatform(), identityTimings = timings)
+        override suspend fun inApp(sdk: TranthorSDK, settings: J?): InAppDriver = RealInAppDriver.create(sdk, settings, HttpInAppTransport())
         override suspend fun background() = throw CheckFailure("No lifecycle on the JVM host")
         override fun emit(line: String) {
             println(line)

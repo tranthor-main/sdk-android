@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.tranthor.inapp.HttpInAppTransport
 import com.tranthor.sdk.AndroidPlatform
 import com.tranthor.sdk.Configuration
 import com.tranthor.sdk.IdentityTimings
@@ -31,9 +32,11 @@ class LifecycleTestActivity : Activity() {
 
 /**
  * Instrumented adapter on the emulator: the real SDK with AndroidPlatform (AtomicFile persistence,
- * HttpURLConnection, ProcessLifecycleOwner hook). Declares all nine capabilities with
+ * HttpURLConnection, ProcessLifecycleOwner hook). Declares every capability, with
  * lifecycleSource "os-hook": the `background` step presses the real Home button through
  * UiAutomator, and the runner asserts ProcessLifecycleOwner actually reached CREATED (ON_STOP).
+ * `in-app` drives the real in-app client through the module's own `HttpInAppTransport`, so the
+ * device's HttpURLConnection is what reads the mock's answers, the body of a 401 included.
  *
  * Host: -Pandroid.testInstrumentationRunnerArguments.conformanceHost=http://127.0.0.1:P after
  * `adb reverse tcp:P tcp:P`. A missing host fails unless conformanceAllowSkip=1.
@@ -46,7 +49,8 @@ class InstrumentedConformanceTest {
         private val results = File(target.getExternalFilesDir(null) ?: target.filesDir, "conformance-results.jsonl").apply { writeText("") }
         private var activity: ActivityScenario<LifecycleTestActivity>? = null
         override val adapterName = "TranthorSDK Android instrumented"
-        override val capabilities = listOf("core", "transport", "persistence", "lifecycle", "consent", "identity-link", "durable-queue", "identity-token", "app-id")
+        override val capabilities = listOf("core", "transport", "persistence", "lifecycle", "consent", "identity-link", "durable-queue", "identity-token", "app-id", "in-app")
+        override val platform = "android"
         override val lifecycleSource: String = "os-hook"
         override fun readText(path: String): String =
             instrumentation.context.assets.open(path).use { String(it.readBytes(), Charsets.UTF_8) }
@@ -56,6 +60,8 @@ class InstrumentedConformanceTest {
         // configure() with the two identity timings scaled for real-time scenarios.
         override suspend fun makeSdk(configuration: Configuration, timings: IdentityTimings): TranthorSDK =
             TranthorSDK.create(configuration, AndroidPlatform(target.applicationContext ?: target), identityTimings = timings)
+
+        override suspend fun inApp(sdk: TranthorSDK, settings: J?): InAppDriver = RealInAppDriver.create(sdk, settings, HttpInAppTransport())
 
         private fun processState(): Lifecycle.State {
             var state = Lifecycle.State.INITIALIZED

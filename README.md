@@ -1,9 +1,10 @@
 # Tranthor SDK for Android
 
-Send events from an Android app to [Tranthor](https://tranthor.com): identify customers, track what they do, and let Tranthor message them. Events are written to disk first and delivered in batches with retries, so a flaky network does not lose them. An optional module adds push notifications over Firebase Cloud Messaging.
+Send events from an Android app to [Tranthor](https://tranthor.com): identify customers, track what they do, and let Tranthor message them. Events are written to disk first and delivered in batches with retries, so a flaky network does not lose them. Optional modules add push notifications over Firebase Cloud Messaging, and in-app messages and content cards.
 
 - `tranthor-sdk` (package `com.tranthor.sdk`): events, identity, consent and delivery.
 - `tranthor-push` (package `com.tranthor.push`): FCM token registration, notification display, and receive, open and dismiss reporting. See [docs/push.md](docs/push.md).
+- `tranthor-inapp` (package `com.tranthor.inapp`) and `tranthor-inapp-compose`: in-app messages and content cards. New in the next release, which publishes them to Maven Central with the other modules; until then, build them from source. See [docs/in-app.md](docs/in-app.md).
 
 ## Requirements
 
@@ -150,6 +151,10 @@ The push token never appears in `onError`: it is replaced by `"<redacted>"`.
 ## Push
 
 `tranthor-push` registers the phone's FCM token while a customer is signed in, shows Tranthor's push notifications and reports when they are received, opened or dismissed. Setup, the payload format and notification permission are in [docs/push.md](docs/push.md).
+
+## In-app
+
+`tranthor-inapp` shows modal, banner and full-screen messages over your app and lists content cards, and reports what was shown, clicked and dismissed. Setup, identity tokens and link handling are in [docs/in-app.md](docs/in-app.md).
 
 ## Current limits
 

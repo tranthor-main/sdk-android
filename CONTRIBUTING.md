@@ -4,15 +4,15 @@ Thanks for helping. This file covers how to build, test and change the SDK.
 
 ## Setup
 
-You need JDK 17, the Android SDK with `platforms;android-36`, `build-tools;36.1.0` and `platform-tools`, and Node.js 22 or later (for the conformance mock server and the FCM sender script). Point `ANDROID_HOME` at the Android SDK, or create a git-ignored `local.properties` with `sdk.dir`.
+You need JDK 17, the Android SDK with `platforms;android-36`, `build-tools;36.1.0` and `platform-tools`, Node.js 22 or later (for the conformance mock server and the FCM sender script), and Python 3 (for the identity-token script and its tests). Point `ANDROID_HOME` at the Android SDK, or create a git-ignored `local.properties` with `sdk.dir`.
 
 The emulator tests also need `emulator` and `system-images;android-36;google_apis_playstore;arm64-v8a`.
 
 ## Build and test
 
 ```sh
-./gradlew build                  # assemble, lint, unit tests for both modules, and the API check
-scripts/test-unit.sh             # unit tests, API check and the FCM script tests
+./gradlew build                  # assemble, lint, unit tests for the library modules, and the API check
+scripts/test-unit.sh             # unit tests, API check, and the identity-token and FCM script tests
 scripts/test-host.sh             # JVM conformance suite against the mock server
 scripts/test-emulator.sh         # instrumented conformance suite on the tranthor-api36 emulator
 scripts/test-emulator.sh --example   # plus the example app's UI tests
@@ -24,17 +24,28 @@ CI runs `./gradlew build`, the FCM script tests and the JVM conformance suite. T
 
 `conformance/` is a language-neutral test suite for the event protocol: a protocol document, scenario files, a JSON schema and a mock server. Scenarios, schema and server are copied unmodified from the suite's source, so do not change them here. One runner (`tranthor-sdk/src/conformance`) is compiled into both the JVM and the instrumented tests, and both read `conformance/` directly.
 
-The JVM adapter declares every capability except lifecycle, because a plain JVM has no `ProcessLifecycleOwner`; the instrumented adapter declares all nine and drives a real Home press. Both declare `durable-queue`: an exhausted batch is kept, and delivery pauses (see `ExhaustionPause`). The identity timings (provider timeout and provider backoff) are internal `TranthorSDK.create` parameters, which both adapters use to run the identity scenarios in real time with scaled values.
+The JVM adapter declares every capability except lifecycle, because a plain JVM has no `ProcessLifecycleOwner`; the instrumented adapter declares every capability and drives a real Home press. Both declare `in-app` and drive the real in-app client with its own `HttpInAppTransport` (`InAppDriver.kt` in the shared runner, which reaches the client's internal test hooks through Kotlin friend paths set in `tranthor-sdk/build.gradle.kts`). Both declare `durable-queue`: an exhausted batch is kept, and delivery pauses (see `ExhaustionPause`). The identity timings (provider timeout and provider backoff) are internal `TranthorSDK.create` parameters, which both adapters use to run the identity scenarios in real time with scaled values.
+
+## In-app screenshots
+
+`tranthor-inapp/src/test/screenshots` holds reference images of the in-app renderer, drawn by Robolectric in `ScreenshotTest`. The images match only on the operating system they were recorded on (macOS; at most 0.5% of the pixels may differ), so the comparison is opt-in and CI does not run it: without the property below these tests are skipped.
+
+```sh
+./gradlew :tranthor-inapp:testDebugUnitTest -Ptranthor.screenshots=verify   # compare with the reference images
+./gradlew :tranthor-inapp:testDebugUnitTest -Ptranthor.screenshots=record   # write them again
+```
+
+After a deliberate change to how something looks, record, look at every image that changed, and commit them with the change.
 
 ## Public API
 
-Both library modules use Kotlin explicit API mode and track their public surface in `tranthor-sdk/api` and `tranthor-push/api`. `./gradlew apiCheck` fails when the surface changes. After an intentional change, run `./gradlew apiDump` and commit the updated `.api` files. Plumbing between the two modules carries `@InternalTranthorApi`; apps should not use it.
+The library modules use Kotlin explicit API mode and track their public surface in each module's `api` folder. `./gradlew apiCheck` fails when the surface changes. After an intentional change, run `./gradlew apiDump` and commit the updated `.api` files. Plumbing between the modules carries `@InternalTranthorApi`; apps should not use it.
 
 ## Releasing
 
-The version lives in `gradle.properties` (`VERSION_NAME`) and is also reported in each event's library context. `./gradlew publishToMavenLocal` publishes both modules, unsigned, to your local Maven repository for testing.
+The version lives in `gradle.properties` (`VERSION_NAME`) and is also reported in each event's library context. `./gradlew publishToMavenLocal` publishes the library modules, unsigned, to your local Maven repository for testing.
 
-To publish a release to Maven Central, a maintainer tags the release commit with the version and starts the "Publish to Maven Central" workflow with that tag. It uploads both modules, signed, with their sources and javadoc jars; the upload is then released from the Central Portal. The workflow reads the Central Portal token and the signing key from repository secrets.
+To publish a release to Maven Central, a maintainer tags the release commit with the version and starts the "Publish to Maven Central" workflow with that tag. It uploads every library module, signed, with their sources and javadoc jars; the upload is then released from the Central Portal. The workflow reads the Central Portal token and the signing key from repository secrets.
 
 ## Pull requests
 

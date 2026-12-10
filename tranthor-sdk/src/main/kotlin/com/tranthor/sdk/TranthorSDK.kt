@@ -131,6 +131,8 @@ public class TranthorSDK private constructor(
     /** The first user seen on an event before any identify; the current user is the stored one, else this one. */
     private var notedUser: String? = null
     private var providerBackoffUntilMs = 0L
+    /** The renewal that is running, so delivery and a companion module share one provider call. */
+    private var renewal: Pair<String, CompletableDeferred<Boolean>>? = null
     /** How many requests each queued event has been in, for the attempts reported when it is dropped. */
     private val sendCounts = java.util.IdentityHashMap<QueueItem, Int>()
     /** Runs the host's identity provider off the serial executor, so a blocking provider cannot stall the SDK. */
@@ -187,6 +189,58 @@ public class TranthorSDK private constructor(
     }
 
     private fun publish() { snapshot = Snapshot(state.anonymousId, state.userId, state.optedOut) }
+
+    // --- Companion modules (tranthor-inapp) -------------------------------------------------
+
+    private val companionListeners = java.util.concurrent.CopyOnWriteArrayList<CompanionListener>()
+    /** Rises each time `identify` is given an identity token. */
+    private var suppliedTokenRevision = 0L
+    /**
+     * Opt-outs that took effect (not one made while already opted out), for the in-app module. Kept on disk too, so an
+     * opt-out and opt-in made before the module starts are still seen as one.
+     */
+    private var optOutCount = store.optOutCount
+
+    @InternalTranthorApi
+    public fun companionSettings(): CompanionSettings = CompanionSettings(
+        configuration.host.trimEnd('/'), configuration.writeKey,
+        configuration.appId ?: platform.packageName.takeIf { isValidAppId(it) }, store.directory,
+    )
+
+    @InternalTranthorApi
+    public suspend fun companionIdentity(): CompanionIdentity = withContext(dispatcher) {
+        CompanionIdentity(state.userId, state.anonymousId, state.optedOut, suppliedTokenRevision, optOutCount)
+    }
+
+    /**
+     * The signed-in user's identity token: the one delivery uses, renewed through the app's provider when it is missing
+     * or about to expire. [refused] is a token the server turned down; it comes back only if the provider supplies it
+     * again. It stays in the cache, which delivery owns and which may hold the only copy the app gave.
+     */
+    @InternalTranthorApi
+    public suspend fun companionToken(userId: String, refused: String? = null): String? = withContext(dispatcher) {
+        if (stopped || state.optedOut || state.userId != userId) return@withContext null
+        val cached = state.tokens.getFresh(userId, platform.currentTimeMs(), RENEW_BELOW_MS)
+        if (cached != null && cached != refused) return@withContext cached
+        val renewed = renew(userId)
+        // Consent may have gone while the provider was being asked.
+        if (stopped || state.optedOut || state.userId != userId) return@withContext null
+        val usable = state.tokens.getFresh(userId, platform.currentTimeMs(), -TOKEN_ACCEPTED_AFTER_EXPIRY_MS)
+        usable?.takeIf { renewed || it != refused }
+    }
+
+    /** [listener] is called after identity changes and delivered track events until the result is closed. */
+    @InternalTranthorApi
+    public fun addCompanionListener(listener: CompanionListener): AutoCloseable {
+        companionListeners.add(listener)
+        return AutoCloseable { companionListeners.remove(listener) }
+    }
+
+    private fun signalCompanions(signal: CompanionSignal) {
+        for (listener in companionListeners) {
+            try { listener.onSignal(signal) } catch (_: Throwable) { platform.logDebug("A companion listener failed") }
+        }
+    }
 
     internal suspend fun deliveryCycleActive(): Boolean = withContext(dispatcher) { cycle != null }
     internal suspend fun pendingTimer(): Job? = withContext(dispatcher) { timer }
@@ -257,6 +311,9 @@ public class TranthorSDK private constructor(
                 saveState = state.userId != previousUserId || state.anonymousId != previousAnonymousId || tokenSet || pruned || superseded)
             if (registration != null) sentInstallation = fingerprint
             if (endedHold) beginCycle()
+            if (tokenSet) suppliedTokenRevision++
+            publish()
+            signalCompanions(CompanionSignal.IDENTITY_CHANGED)
         } catch (error: Throwable) {
             state.userId = previousUserId
             state.anonymousId = previousAnonymousId
@@ -483,6 +540,7 @@ public class TranthorSDK private constructor(
             throw error
         }
         publish()
+        signalCompanions(CompanionSignal.IDENTITY_CHANGED)
     }
 
     /**
@@ -499,7 +557,13 @@ public class TranthorSDK private constructor(
         val outcome = withContext(dispatcher) {
             if (stopped) return@withContext null
             // The single exception to "opt-out discards everything": the server must stop pushing to this phone.
-            if (!state.optedOut) state.pendingRemovals = optOutRemovals(state, state.installation?.takeIf { state.userId != null }, ::nextInstallationTime)
+            if (!state.optedOut) {
+                state.pendingRemovals = optOutRemovals(state, state.installation?.takeIf { state.userId != null }, ::nextInstallationTime)
+                optOutCount++
+                // Before the consent write, so an opt-out that is durable is always counted. A failure only costs the
+                // module that starts after a restart its chance to notice; the live count still reaches a running one.
+                runCatching { store.saveOptOutCount(optOutCount) }.onFailure { platform.logDebug("The opt-out count could not be saved") }
+            }
             state.optedOut = true
             sentInstallation = null
             store.queue.dropFromMemory()
@@ -515,6 +579,7 @@ public class TranthorSDK private constructor(
             val pending = cycle
             pending?.cancel(); backoff?.cancel()
             publish()
+            signalCompanions(CompanionSignal.IDENTITY_CHANGED)
             // Consent must be durable before any queue/identity state can reopen it.
             // The files go last: a restart that finds consent but surviving files finishes the deletion.
             // A file that cannot be deleted stays and is deleted by the next start or by optIn(), never sent.
@@ -540,6 +605,7 @@ public class TranthorSDK private constructor(
         state.optedOut = false
         publish()
         saveOrThrow()
+        signalCompanions(CompanionSignal.IDENTITY_CHANGED)
         // Opt-out discarded the queue (and cleared the fingerprint), so the Installation is registered
         // again; an opt-in while already opted in sends nothing new.
         // Only for a signed-in customer: a held token waits for identify().
@@ -784,6 +850,22 @@ public class TranthorSDK private constructor(
      * is a failure that keeps the provider unused for the backoff, and a late answer is discarded.
      */
     private suspend fun renew(userId: String): Boolean {
+        while (true) {
+            val running = renewal ?: break
+            val result = running.second.await()
+            if (running.first == userId) return result
+        }
+        val result = CompletableDeferred<Boolean>()
+        renewal = userId to result
+        try {
+            return askProvider(userId).also { result.complete(it) }
+        } finally {
+            result.complete(false)
+            if (renewal?.second === result) renewal = null
+        }
+    }
+
+    private suspend fun askProvider(userId: String): Boolean {
         val provider = configuration.identityTokenProvider ?: return false
         if (platform.currentTimeMs() < providerBackoffUntilMs) return false
         // A blocking provider (see IdentityTokenSupplier) is abandoned at the timeout but its thread runs on: no second
@@ -1068,7 +1150,10 @@ public class TranthorSDK private constructor(
                     else exhausted = true
                     failWaiters(terminal)
                 }
-                if (acknowledged) exhaustionPause.reset()
+                if (acknowledged) {
+                    exhaustionPause.reset()
+                    if (batch.any { it.value["type"]?.stringValue == "track" }) signalCompanions(CompanionSignal.TRACK_DELIVERED)
+                }
                 if (acknowledged || terminal?.retryable == false) {
                     for (item in batch) sendCounts.remove(item)
                     store.queue.completeBatch()
