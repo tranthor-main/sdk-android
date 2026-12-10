@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - When the SDK asks `identityTokenProvider` for a token, calls that arrive while one is running share its answer.
+- `tranthor-inapp` and `tranthor-inapp-compose` are published to Maven Central as `com.tranthor:tranthor-inapp` and `com.tranthor:tranthor-inapp-compose`, with the other modules.
 
 ## [0.3.1] - 2026-11-28
 
