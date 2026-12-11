@@ -14,11 +14,12 @@ The emulator tests also need `emulator` and `system-images;android-36;google_api
 ./gradlew build                  # assemble, lint, unit tests for the library modules, and the API check
 scripts/test-unit.sh             # unit tests, API check, and the identity-token and FCM script tests
 scripts/test-host.sh             # JVM conformance suite against the mock server
+scripts/test-kotlin-compat.sh    # an app on Kotlin 2.0 (compat/kotlin-2.0) compiles against the published libraries
 scripts/test-emulator.sh         # instrumented conformance suite on the tranthor-api36 emulator
 scripts/test-emulator.sh --example   # plus the example app's UI tests
 ```
 
-CI runs `./gradlew build`, the FCM script tests and the JVM conformance suite. The emulator tests run locally only. To run one conformance scenario, set `CONFORMANCE_SCENARIO=retry-500-doubling` before `scripts/test-host.sh`. Maintainers: [docs/device-testing.md](docs/device-testing.md) is the runbook for trying the example app on an emulator or phone.
+CI runs `./gradlew build`, the FCM script tests, the JVM conformance suite and the Kotlin 2.0 compile check. The emulator tests run locally only. To run one conformance scenario, set `CONFORMANCE_SCENARIO=retry-500-doubling` before `scripts/test-host.sh`. Maintainers: [docs/device-testing.md](docs/device-testing.md) is the runbook for trying the example app on an emulator or phone.
 
 ## Conformance suite
 
@@ -36,6 +37,10 @@ The JVM adapter declares every capability except lifecycle, because a plain JVM 
 ```
 
 After a deliberate change to how something looks, record, look at every image that changed, and commit them with the change.
+
+## Kotlin versions
+
+Apps on Kotlin 2.0 and newer must be able to use the libraries, whatever Kotlin builds them. The root `build.gradle.kts` sets the library modules' `apiVersion` and `languageVersion` to 2.0 and asks for kotlin-stdlib 2.0.21; dependencies the libraries expose (such as `kotlinx-coroutines`) must be readable by Kotlin 2.0 too. `scripts/test-kotlin-compat.sh` fails when one is not.
 
 ## Public API
 
