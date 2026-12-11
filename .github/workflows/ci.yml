@@ -33,4 +33,6 @@ jobs:
       - run: node --test conformance/server/server.test.cjs conformance/server/identity.test.cjs
       # JVM conformance against the vendored mock server (lifecycle scenarios are skipped on the JVM).
       - run: scripts/test-host.sh --no-daemon
+      # An app on Kotlin 2.0, the oldest Kotlin the libraries support, compiles against them as published.
+      - run: scripts/test-kotlin-compat.sh --no-daemon
       # Emulator conformance and example UI tests are local-only (scripts/test-emulator.sh --example).

@@ -18,6 +18,17 @@ apiValidation {
 // supplied, so publishToMavenLocal works without one.
 subprojects {
     plugins.withId("com.vanniktech.maven.publish") {
+        // Apps on Kotlin 2.0 and newer compile against the published libraries: their classes carry Kotlin 2.0
+        // metadata and their POMs ask for no newer kotlin-stdlib. Raising this floor breaks those apps.
+        plugins.withId("org.jetbrains.kotlin.android") {
+            extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension> {
+                coreLibrariesVersion = "2.0.21"
+                compilerOptions {
+                    apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_0)
+                    languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_0)
+                }
+            }
+        }
         extensions.configure<com.vanniktech.maven.publish.MavenPublishBaseExtension> {
             val repositoryUrl = "https://github.com/tranthor-main/sdk-android"
             coordinates("com.tranthor", project.name, property("VERSION_NAME") as String)

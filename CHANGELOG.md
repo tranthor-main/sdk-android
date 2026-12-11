@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0-beta.1] - 2026-12-10
+
+### Fixed
+
+- Works with apps on Kotlin 2.0 and newer. 0.4.0-beta.0 was built for Kotlin 2.4, so an app on an older Kotlin (such as 2.2, the default with AGP 9) could not compile against it. The libraries now ask for `kotlinx-coroutines` 1.10.2 instead of 1.11.0, because 1.11 needs Kotlin 2.1 or newer.
+
 ## [0.4.0-beta.0] - 2026-12-10
 
 ### Added
