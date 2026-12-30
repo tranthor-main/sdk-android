@@ -73,6 +73,7 @@ private fun parseContent(value: JsonValue?, imageHosts: List<String>?): InAppCon
             ?: InAppModalStyle.AUTO,
         banner = banner,
         category = text(value?.get("card")?.get("category")),
+        html = text(value?.get("html")),
     )
 }
 

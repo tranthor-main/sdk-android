@@ -170,4 +170,31 @@ internal class DisplayTest : InAppTestBase() {
         assertTrue(opened.isEmpty())
         assertList(listOf("c clicked", "c read"), reports)
     }
+
+    private fun World.formats() = transport.feedRequests.last().json["formats"]!!.arrayValue!!.map { it.stringValue }
+
+    @Test fun asksForHtmlOnlyWhenTheSdkDrawsIt() = inApp {
+        screen().drawsHtml = true
+        client()
+        assertEquals(listOf("modal", "banner", "fullscreen", "html"), formats())
+        client(InAppConfiguration(autoDisplay = false))
+        assertEquals(listOf("modal", "banner", "fullscreen"), formats())
+    }
+
+    @Test fun aLinkInTheHtmlIsAClickAndOpensUnderTheLinkRules() = inApp {
+        val screen = screen().apply { drawsHtml = true }
+        transport.feed = { served(message("a", format = "html"), message("b", format = "html")) }
+        client(InAppConfiguration(allowedLinkPrefixes = listOf("shop://"), minimumIntervalSeconds = 0.0))
+        assertEquals(InAppFormat.HTML, screen.presented.last().item.format)
+        screen.presented.last().events.tapped(null, "shop://coats")
+        screen.presented.last().result.complete(InAppPresentation.CLOSED)
+        settle()
+        assertList(listOf("shop://coats"), opened)
+        assertEquals(listOf("a", "b"), screen.ids)
+        screen.presented.last().events.tapped(null, "https://elsewhere.example.com")
+        settle()
+        assertList(listOf("shop://coats"), opened)
+        advance(1.0)
+        assertTrue("b clicked" in reports)
+    }
 }

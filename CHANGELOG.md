@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `tranthor-inapp` shows HTML messages (`InAppFormat.HTML`), full screen, in a web view where only the SDK's own script runs and nothing can navigate. Taps follow the same rules as every other message. Manual mode, and devices before Android 8, do not receive them. A `when` over `InAppFormat` without an `else` needs a branch for `HTML`. See [docs/in-app.md](docs/in-app.md#html-messages).
+
 ## [0.4.0-beta.1] - 2026-12-10
 
 ### Fixed

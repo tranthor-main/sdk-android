@@ -35,7 +35,8 @@ internal suspend fun createInApp(context: Context, sdk: TranthorSDK, configurati
             activity.window.decorView.isAttachedToWindow && activity.hasWindowFocus() &&
                 (audio == null || audio.mode == AudioManager.MODE_NORMAL)
         },
-        screenReader = { (it.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true })
+        screenReader = { (it.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true },
+        allowedHosts = configuration.allowedImageHosts)
     val inApp = TranthorInApp(
         configuration, SdkInAppHost(sdk), HttpInAppTransport(),
         InAppClock(System::currentTimeMillis) { delay(it) },

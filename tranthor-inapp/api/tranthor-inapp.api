@@ -81,6 +81,7 @@ public final class com/tranthor/inapp/InAppDismissReason : java/lang/Enum {
 public final class com/tranthor/inapp/InAppFormat : java/lang/Enum {
 	public static final field BANNER Lcom/tranthor/inapp/InAppFormat;
 	public static final field FULLSCREEN Lcom/tranthor/inapp/InAppFormat;
+	public static final field HTML Lcom/tranthor/inapp/InAppFormat;
 	public static final field MODAL Lcom/tranthor/inapp/InAppFormat;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/tranthor/inapp/InAppFormat;

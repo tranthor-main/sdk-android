@@ -46,7 +46,7 @@ class PresenterTest {
     private var image: Bitmap? = Bitmap.createBitmap(4, 2, Bitmap.Config.ARGB_8888)
     private var ready = true
     private var screenReader = false
-    private val presenter = InAppOverlayPresenter(activities, InAppImageSource { image }, { ready }, { screenReader })
+    private val presenter = InAppOverlayPresenter(activities, InAppImageSource { image }, { ready }, { screenReader }, htmlWaitMillis = 0)
     private lateinit var controller: ActivityController<ComponentActivity>
     private lateinit var field: EditText
     private val activity: Activity get() = controller.get()
@@ -345,5 +345,58 @@ class PresenterTest {
         idleFor(1_000)
         present(message("b", extra = withImage.replace("\"alt\":\"\"", "\"alt\":\"Summer\"")))
         assertEquals("Summer", overlay()!!.tagged("tranthor.image")!!.contentDescription)
+    }
+
+    private val html = """{"v":1,"id":"h","kind":"message","format":"html","createdAt":"2026-12-07T09:00:00Z","expiresAt":"2099-01-01T00:00:00Z",
+        "content":{"html":"<p>Hi</p>","buttons":[{"id":"primary","label":"Shop","action":{"type":"url","url":"shop://sale"}}]},"theme":{}}"""
+    private fun htmlView() = overlay()!!.all().filterIsInstance<com.tranthor.inapp.ui.InAppHtmlView>().single()
+
+    @Test fun anHtmlMessageIsDrawnInALockedWebViewAndLetsItGo() {
+        val result = present(html)
+        val web = htmlView().webView!!
+        assertFalse(web.settings.allowFileAccess)
+        assertFalse(web.settings.allowContentAccess)
+        assertEquals(100, web.settings.textZoom)
+        assertTrue(org.robolectric.Shadows.shadowOf(web).webViewClient.shouldOverrideUrlLoading(web, "https://example.com"))
+        htmlView().received("""{"action":"close"}""")
+        idleFor(1_000)
+        assertEquals(listOf("shown", "dismissed close_button"), events.log)
+        assertNull(overlay())
+        assertTrue(org.robolectric.Shadows.shadowOf(web).wasDestroyCalled())
+        assertEquals(InAppPresentation.CLOSED, result.getCompleted())
+    }
+
+    @Test fun anHtmlMessageGetsTheSdksCloseButtonOnlyWithoutItsOwn() {
+        present(html)
+        val close = htmlView().tagged("tranthor.close")!!
+        assertEquals(View.GONE, close.visibility)
+        htmlView().received("""{"action":"layout","hasClose":true}""")
+        idleFor(5_000)
+        assertEquals(View.GONE, close.visibility)
+        // It went away, or something covers it.
+        htmlView().received("""{"action":"layout","hasClose":false}""")
+        assertEquals(View.VISIBLE, close.visibility)
+        tap("tranthor.close")
+        assertEquals(listOf("shown", "dismissed close_button"), events.log)
+    }
+
+    @Test fun aSilentHtmlMessageCanStillBeClosed() {
+        present(html)
+        idleFor(3_000)
+        assertEquals(View.VISIBLE, htmlView().tagged("tranthor.close")!!.visibility)
+    }
+
+    @Test fun aTapInAnHtmlMessageIsReportedOnce() {
+        present(html)
+        val view = htmlView()
+        view.received("""{"action":"tap","button":"primary","link":"shop://coats"}""")
+        view.received("""{"action":"tap","button":"primary"}""")
+        idleFor(1_000)
+        assertEquals(listOf("shown", "tapped shop://coats"), events.log)
+    }
+
+    @Test fun anHtmlMessageWithoutHtmlIsSkipped() {
+        assertEquals(InAppPresentation.SKIPPED, present(html.replace("<p>Hi</p>", "")).getCompleted())
+        assertEquals(emptyList<String>(), events.log)
     }
 }

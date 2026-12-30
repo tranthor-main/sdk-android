@@ -104,6 +104,7 @@ internal class FakePresenter : InAppPresenting {
     }
     val presented = ArrayList<Shown>()
     var dismissals = 0
+    override var drawsHtml = false
     /** Answers at once instead of putting the message on screen. */
     var answer: (InAppItem) -> InAppPresentation? = { null }
 

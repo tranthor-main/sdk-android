@@ -44,12 +44,19 @@ A message is drawn over the current Activity, without the `SYSTEM_ALERT_WINDOW` 
 | Modal | Bottom sheet, or a centered dialog when the message asks for one | Dialog |
 | Banner | Top or bottom; touches elsewhere reach your app | Same |
 | Full screen | Full screen with a close button | Same |
+| HTML | Full screen, clear of the system bars | Same |
 
 Images load only over `https` (from `allowedImageHosts` when set), up to 5 MB, before the message shows. If one fails, the message shows without it, or is skipped if it has no text.
 
+### HTML messages
+
+A message your team designed in HTML is drawn in a web view over the whole screen. Only the SDK's own script runs in it, links, forms and refreshes never navigate, and it reaches no files or storage. Images and fonts load over `https` only, from `allowedImageHosts` when set.
+
+A tap on a button or link in it goes through `onAction` and `allowedLinkPrefixes` like any other. If the message has no close control a finger can reach, the SDK adds one; it also appears after a tap that does nothing. The message is loaded before it is shown, for up to 10 seconds. Its text does not follow the font scale. HTML messages need Android 8 (API 26); older devices do not receive them.
+
 ### Manual mode
 
-With `autoDisplay = false` nothing is shown for you. Read `inApp.fetchMessages()`, draw them yourself, and report what happened:
+With `autoDisplay = false` nothing is shown for you, and HTML messages are not sent. Read `inApp.fetchMessages()`, draw them yourself, and report what happened:
 
 ```kotlin
 inApp.reportShown(item.id)

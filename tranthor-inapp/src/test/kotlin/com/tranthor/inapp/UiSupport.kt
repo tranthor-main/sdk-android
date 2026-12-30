@@ -39,6 +39,6 @@ internal class FakeActivities : InAppActivities {
 internal class RecordingEvents : InAppPresentationEvents {
     val log = ArrayList<String>()
     override fun shown() { log.add("shown") }
-    override fun tapped(button: InAppButton?) { log.add("tapped ${button?.id ?: "body"}") }
+    override fun tapped(button: InAppButton?, link: String?) { log.add("tapped ${link ?: button?.id ?: "body"}") }
     override fun dismissed(reason: InAppDismissReason) { log.add("dismissed ${reason.wire}") }
 }
