@@ -133,14 +133,24 @@ class InAppHtmlViewDeviceTest {
             """<div style="background:#0b3d2e"><div style="height:100vh;background:rgba(0,0,0,.5)"></div></div>""")) {
             draw(html)
             var colors: IntArray? = null
-            onMain { colors = (view.background as GradientDrawable).colors }
-            assertEquals(html, 1, colors!!.toSet().size)
-            assertNotEquals(html, 0xFF0B3D2E.toInt(), colors!![0])
+            var background = 0
+            onMain {
+                colors = (view.background as GradientDrawable).colors
+                background = InAppStyle(view.context, parseInAppItem(JsonValue.parse(EMPTY))!!.theme, overImage = false).background
+            }
+            assertEquals(html, setOf(background), colors!!.toSet())
             onMain { view.destroy() }
         }
     }
 
-    @Test fun keepsNoCookiesOfTheImagesItLoads() {
+    @Test fun anInvisibleLayerLetsTheColorBehindItThrough() {
+        draw("""<div style="background:#0b3d2e"><div style="height:100vh;background:rgba(255,0,0,0)"></div></div>""")
+        var colors: IntArray? = null
+        onMain { colors = (view.background as GradientDrawable).colors }
+        assertEquals(setOf(0xFF0B3D2E.toInt()), colors!!.toSet())
+    }
+
+    @Test fun refusesThirdPartyCookies() {
         draw("<p>Hi</p>")
         onMain { assertEquals(false, android.webkit.CookieManager.getInstance().acceptThirdPartyCookies(view.webView)) }
     }
@@ -201,5 +211,10 @@ class InAppHtmlViewDeviceTest {
         assertEquals("progress 100", atShown)
         presenter.dismiss()
         eventually("gone") { job.isCompleted }
+    }
+
+    private companion object {
+        /** A message with no theme of its own. */
+        const val EMPTY = """{"v":1,"id":"e","kind":"message","format":"html","expiresAt":"2099-01-01T00:00:00Z","content":{},"theme":{}}"""
     }
 }

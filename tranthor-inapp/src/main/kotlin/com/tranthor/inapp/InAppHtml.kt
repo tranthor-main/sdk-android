@@ -104,7 +104,7 @@ internal object InAppHtml {
     for (var el = document.elementFromPoint(x, y); el; el = el.parentElement) {
       var style = getComputedStyle(el);
       if (Number(style.opacity) < 1) return null;
-      if (color || style.backgroundColor === "rgba(0, 0, 0, 0)" && style.backgroundImage === "none") continue;
+      if (color || /^rgba.*, 0\)$/.test(style.backgroundColor) && style.backgroundImage === "none") continue;
       if (style.backgroundImage !== "none" || !/^rgb\(/.test(style.backgroundColor)) return null;
       color = style.backgroundColor;
     }
@@ -140,5 +140,5 @@ internal object InAppHtml {
 """
 
     /** SHA-256 of [BRIDGE] in base64, as the policy names it. A test keeps the two together. */
-    const val BRIDGE_HASH = "27xbfRbvxvY+XuapWkr8cjeZ2b7xY3L7ScPQJUDRoEE="
+    const val BRIDGE_HASH = "TybLB52VPkLqnqBvW2fn4yCZdwe5tbPJYAKPJGrERrg="
 }

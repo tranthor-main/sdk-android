@@ -430,14 +430,28 @@ class PresenterTest {
         assertEquals(emptyList<String>(), events.log)
     }
 
+    private val crashed = object : android.webkit.RenderProcessGoneDetail() {
+        override fun didCrash() = true
+        override fun rendererPriorityAtExit() = 0
+    }
+
+    @Test fun thePageOfTheScreenBeforeDoesNotTakeTheMessageDown() {
+        val result = present(html)
+        val before = htmlView().webView!!
+        val client = org.robolectric.Shadows.shadowOf(before).webViewClient
+        val next = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activities.resume(next)
+        idleFor(1_000)
+        assertTrue(client.onRenderProcessGone(before, crashed))
+        idleFor(1_000)
+        assertNotNull((next.window.decorView as ViewGroup).tagged("tranthor.message"))
+        assertFalse(result.isCompleted)
+    }
+
     @Test fun anHtmlMessageWhosePageIsGoneIsTakenDown() {
         val result = present(html)
         val web = htmlView().webView!!
-        val detail = object : android.webkit.RenderProcessGoneDetail() {
-            override fun didCrash() = true
-            override fun rendererPriorityAtExit() = 0
-        }
-        assertTrue(org.robolectric.Shadows.shadowOf(web).webViewClient.onRenderProcessGone(web, detail))
+        assertTrue(org.robolectric.Shadows.shadowOf(web).webViewClient.onRenderProcessGone(web, crashed))
         idleFor(1_000)
         assertNull(overlay())
         assertEquals(InAppPresentation.CLOSED, result.getCompleted())

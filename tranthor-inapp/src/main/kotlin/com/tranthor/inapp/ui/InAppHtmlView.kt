@@ -145,6 +145,8 @@ internal class InAppHtmlView(
 
         /** Unhandled, this would end the app. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            // Let go already, for one on the next screen: that one is not gone.
+            if (view !== webView) return true
             destroy()
             gone()
             actions.gone()
