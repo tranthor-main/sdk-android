@@ -22,6 +22,8 @@ import androidx.core.view.ViewCompat
 import com.tranthor.inapp.InAppBannerPosition
 import com.tranthor.inapp.InAppButton
 import com.tranthor.inapp.InAppDismissReason
+import com.tranthor.inapp.InAppFormat
+import com.tranthor.inapp.InAppHtml
 import com.tranthor.inapp.InAppImage
 import com.tranthor.inapp.InAppItem
 import com.tranthor.inapp.InAppPresentation
@@ -50,7 +52,12 @@ internal class InAppOverlayPresenter(
     private val images: InAppImageSource,
     private val ready: (Activity) -> Boolean,
     private val screenReader: (Context) -> Boolean,
+    private val allowedHosts: List<String>? = null,
+    /** The longest an HTML message is loaded before it is shown as it is. */
+    private val htmlWaitMillis: Long = 10_000,
 ) : InAppPresenting {
+    // Before Android 8 a web view that fails takes the app down with it, and nothing can be done about it.
+    override val drawsHtml: Boolean = Build.VERSION.SDK_INT >= 26
     private val handler = Handler(Looper.getMainLooper())
     private var current: Session? = null
     /** Rises on [dismiss], so a message still loading its image is not shown afterwards. */
@@ -59,11 +66,13 @@ internal class InAppOverlayPresenter(
     override suspend fun present(item: InAppItem, events: InAppPresentationEvents): InAppPresentation =
         withContext(Dispatchers.Main.immediate) {
             if (item.format == null) return@withContext InAppPresentation.SKIPPED
+            // Nothing else of an HTML message is drawn: without its HTML there is nothing to show.
+            if (item.format == InAppFormat.HTML && !InAppHtml.canDraw(item.content.html)) return@withContext InAppPresentation.SKIPPED
             if (current != null || screen() == null) return@withContext InAppPresentation.NOT_READY
             val asked = epoch
-            val image = item.content.image?.let { images.load(it) }
+            val image = item.content.image?.takeIf { item.format != InAppFormat.HTML }?.let { images.load(it) }
             if (asked != epoch) return@withContext InAppPresentation.NOT_READY
-            if (item.content.image != null && image == null && item.content.title == null && item.content.body == null) {
+            if (item.format != InAppFormat.HTML && item.content.image != null && image == null && item.content.title == null && item.content.body == null) {
                 return@withContext InAppPresentation.SKIPPED
             }
             val activity = screen()
@@ -71,6 +80,12 @@ internal class InAppOverlayPresenter(
             val session = Session(item, image, events)
             current = session
             try {
+                if (item.format == InAppFormat.HTML) {
+                    val drawn = session.prepare(activity)
+                    // The customer may have changed, or the screen it was loaded for gone, in the meantime.
+                    if (session.done.isCompleted || screen() !== activity) return@withContext InAppPresentation.NOT_READY
+                    if (!drawn) return@withContext InAppPresentation.SKIPPED
+                }
                 session.attach(activity)
                 session.observer = activities.observe(session::moveTo)
                 session.done.await()
@@ -117,6 +132,7 @@ internal class InAppOverlayPresenter(
         var observer: AutoCloseable? = null
         private var activity: Activity? = null
         private var view: InAppMessageView? = null
+        private var prepared: InAppMessageView? = null
         private var undoBack: (() -> Unit)? = null
         private val covered = ArrayList<Covered>()
         private var previousFocus: View? = null
@@ -132,9 +148,27 @@ internal class InAppOverlayPresenter(
             if (next != null && !done.isCompleted && !next.isFinishing) attach(next)
         }
 
+        /** Loads an HTML message before it is on screen, so nobody is shown an empty page. False when it cannot be drawn. */
+        suspend fun prepare(next: Activity): Boolean {
+            val message = InAppMessageView(next, item, image, this, allowedHosts)
+            prepared = message
+            val decor = next.window.decorView
+            message.load(decor.width, decor.height, htmlWaitMillis)
+            return message.canDraw
+        }
+
+        private fun takePrepared(next: Activity): InAppMessageView? {
+            val message = prepared
+            prepared = null
+            if (message?.context === next) return message
+            message?.destroy()
+            return null
+        }
+
         fun attach(next: Activity) {
             val decor = next.window.decorView as ViewGroup
-            val message = InAppMessageView(next, item, image, this)
+            val message = takePrepared(next) ?: InAppMessageView(next, item, image, this, allowedHosts)
+            if (!message.canDraw) return end()
             activity = next
             view = message
             if (!message.isBanner) {
@@ -186,6 +220,7 @@ internal class InAppOverlayPresenter(
             covered.forEach(Covered::uncover)
             covered.clear()
             (message.parent as? ViewGroup)?.let { remove(message, from = it) }
+            message.destroy()
             // Only a view that holds focus itself gets it back: a container such as a Compose root would pick one of
             // its fields and open the keyboard.
             previousFocus?.takeIf { it.isAttachedToWindow && (it !is ViewGroup || it is WebView) }?.requestFocus()
@@ -207,13 +242,20 @@ internal class InAppOverlayPresenter(
             observer?.close()
             observer = null
             detach()
+            val loading = prepared
+            prepared = null
             if (current === this) current = null
             done.complete(Unit)
+            // Last: it wakes [prepare], which must find the session over.
+            loading?.destroy()
         }
 
         override fun button(button: InAppButton) = finish { events.tapped(button) }
+        override fun link(link: String, button: InAppButton?) = finish { events.tapped(button, link) }
         override fun body() = finish { events.tapped(null) }
         override fun close(reason: InAppDismissReason) = finish { events.dismissed(reason) }
+        /** An empty screen is no message: it goes without a report, since nobody closed it. Before it is shown, [prepare] tells. */
+        override fun gone() { if (view != null) end() }
 
         private fun finish(record: () -> Unit) {
             if (done.isCompleted) return

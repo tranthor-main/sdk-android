@@ -38,6 +38,14 @@ The JVM adapter declares every capability except lifecycle, because a plain JVM 
 
 After a deliberate change to how something looks, record, look at every image that changed, and commit them with the change.
 
+## HTML message tests
+
+`InAppHtmlViewDeviceTest` checks HTML messages in a real web view. CI does not run it, so run it on an emulator or device after changing how they are drawn:
+
+```sh
+./gradlew :tranthor-inapp:connectedDebugAndroidTest
+```
+
 ## Kotlin versions
 
 Apps on Kotlin 2.0 and newer must be able to use the libraries, whatever Kotlin builds them. The root `build.gradle.kts` sets the library modules' `apiVersion` and `languageVersion` to 2.0 and asks for kotlin-stdlib 2.0.21; dependencies the libraries expose (such as `kotlinx-coroutines`) must be readable by Kotlin 2.0 too. `scripts/test-kotlin-compat.sh` fails when one is not.

@@ -16,8 +16,8 @@ The libraries are on Maven Central. Make sure `mavenCentral()` is in your reposi
 
 ```kotlin
 dependencies {
-    implementation("com.tranthor:tranthor-sdk:0.4.0-beta.1")
-    implementation("com.tranthor:tranthor-push:0.4.0-beta.1") // optional
+    implementation("com.tranthor:tranthor-sdk:0.4.0-beta.2")
+    implementation("com.tranthor:tranthor-push:0.4.0-beta.2") // optional
 }
 ```
 
@@ -154,7 +154,7 @@ The push token never appears in `onError`: it is replaced by `"<redacted>"`.
 
 ## In-app
 
-`tranthor-inapp` shows modal, banner and full-screen messages over your app and lists content cards, and reports what was shown, clicked and dismissed. Setup, identity tokens and link handling are in [docs/in-app.md](docs/in-app.md).
+`tranthor-inapp` shows modal, banner, full-screen and HTML messages over your app and lists content cards, and reports what was shown, clicked and dismissed. Setup, identity tokens and link handling are in [docs/in-app.md](docs/in-app.md).
 
 ## Current limits
 

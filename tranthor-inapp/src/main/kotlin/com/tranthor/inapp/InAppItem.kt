@@ -3,8 +3,11 @@ package com.tranthor.inapp
 /** A message interrupts and is drawn over the app; a card lives in a list the app owns. */
 public enum class InAppKind { MESSAGE, CARD }
 
-/** How a message is drawn. */
-public enum class InAppFormat { MODAL, BANNER, FULLSCREEN }
+/**
+ * How a message is drawn. [HTML] is the workspace's own HTML, over the whole screen: only the SDK's ready-made display
+ * draws it, so in manual mode the server is not asked for it.
+ */
+public enum class InAppFormat { MODAL, BANNER, FULLSCREEN, HTML }
 
 /** How a modal is presented on a phone; on a tablet it is always a dialog. */
 public enum class InAppModalStyle { AUTO, SHEET, DIALOG }
@@ -69,6 +72,8 @@ public class InAppContent internal constructor(
     public val banner: InAppBanner?,
     /** A card's category. */
     public val category: String?,
+    /** The HTML of an [InAppFormat.HTML] message, cleaned by the server; null for every other item. */
+    internal val html: String?,
 )
 
 /** The brand tokens of an item. A token the server did not send, or sent unreadably, is null. Colors are `#RGB` or `#RRGGBB`. */

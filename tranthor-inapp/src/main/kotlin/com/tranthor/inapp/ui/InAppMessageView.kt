@@ -27,6 +27,7 @@ import com.tranthor.inapp.InAppDismissReason
 import com.tranthor.inapp.InAppFormat
 import com.tranthor.inapp.InAppImagePlacement
 import com.tranthor.inapp.InAppItem
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One message, drawn over a screen. A modal and a full screen cover it; a banner is only as tall as itself. */
 @SuppressLint("ViewConstructor")
@@ -35,11 +36,16 @@ internal class InAppMessageView(
     private val item: InAppItem,
     private val image: Bitmap?,
     private val actions: Actions,
+    private val allowedHosts: List<String>? = null,
 ) : FrameLayout(context) {
     interface Actions {
         fun button(button: InAppButton)
         fun body()
+        /** A link in an HTML message, on [button] when that goes somewhere too. */
+        fun link(link: String, button: InAppButton?)
         fun close(reason: InAppDismissReason)
+        /** The web view of an HTML message failed: nothing of it is left to look at. */
+        fun gone() = Unit
     }
 
     private val format = item.format ?: InAppFormat.MODAL
@@ -51,21 +57,24 @@ internal class InAppMessageView(
         modalLayout(item.content.modalStyle, context.resources.configuration.smallestScreenWidthDp) == ModalLayout.SHEET
     private var title: TextView? = null
     private var bodyText: TextView? = null
+    private var html: InAppHtmlView? = null
     private val panel: View
 
     /** The window's own insets; replaced in tests. */
     var windowInsets: (View) -> WindowInsetsCompat? = { ViewCompat.getRootWindowInsets(it) }
 
     /** Where TalkBack starts reading a modal or full screen. */
-    val accessibilityTarget: View? get() = title ?: bodyText
+    val accessibilityTarget: View? get() = title ?: bodyText ?: html?.webView
 
     init {
         tag = "tranthor.message"
         panel = when {
             isBanner -> banner()
+            format == InAppFormat.HTML -> InAppHtmlView(context, item, style, allowedHosts, actions).also { html = it }
             format == InAppFormat.FULLSCREEN -> fullScreen()
             else -> modal()
         }
+        html?.let { addView(it, LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
         panel.tag = "tranthor.panel"
         panel.isClickable = true
         if (item.content.tapAction != null) panel.setOnClickListener { actions.body() }
@@ -88,6 +97,20 @@ internal class InAppMessageView(
             post { accessibilityTarget?.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null) }
         }
     }
+
+    /** False when the device has no working WebView: nothing of an HTML message can be drawn. */
+    val canDraw: Boolean get() = html?.let { it.webView != null } ?: true
+
+    /** Lays an HTML message out at the size of the screen and waits until it is drawn, up to [millis]. */
+    suspend fun load(width: Int, height: Int, millis: Long) {
+        val page = html ?: return
+        measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+        layout(0, 0, width, height)
+        withTimeoutOrNull(millis) { page.loaded.await() }
+    }
+
+    /** Lets the web view of an HTML message go. Call once the message is off the screen. */
+    fun destroy() { html?.destroy() }
 
     fun animateIn(reduceMotion: Boolean) {
         alpha = 0f
@@ -296,7 +319,7 @@ internal class InAppMessageView(
             WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
         when {
             isBanner -> setPadding(bars.left, if (atBottom) 0 else bars.top, bars.right, if (atBottom) bars.bottom else 0)
-            format == InAppFormat.FULLSCREEN -> panel.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            format == InAppFormat.FULLSCREEN || format == InAppFormat.HTML -> panel.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             sheet -> panel.setPadding(bars.left, 0, bars.right, bars.bottom)
         }
     }

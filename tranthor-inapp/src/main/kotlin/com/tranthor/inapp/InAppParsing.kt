@@ -19,16 +19,17 @@ internal fun parseInAppItem(value: JsonValue, imageHosts: List<String>? = null):
     }
     val expiresAt = value["expiresAt"]?.stringValue?.let(::parseIsoMillis) ?: return null
     val priority = value["priority"]?.numberValue ?: 0.0
+    val format = if (kind == InAppKind.MESSAGE) InAppFormat.entries.firstOrNull { it.name.lowercase() == value["format"]?.stringValue } else null
     return InAppItem(
         id = id,
         kind = kind,
-        format = if (kind == InAppKind.MESSAGE) InAppFormat.entries.firstOrNull { it.name.lowercase() == value["format"]?.stringValue } else null,
+        format = format,
         priority = if (Math.abs(priority) < 1_000_000) priority.toInt() else 0,
         pinned = value["pinned"]?.booleanValue == true,
         read = value["read"]?.booleanValue == true,
         createdAt = value["createdAt"]?.stringValue?.let(::parseIsoMillis) ?: 0L,
         expiresAt = expiresAt,
-        content = parseContent(value["content"], imageHosts),
+        content = parseContent(value["content"], format == InAppFormat.HTML, imageHosts),
         theme = parseTheme(value["theme"]),
     )
 }
@@ -39,7 +40,7 @@ private fun text(value: JsonValue?): String? = value?.stringValue?.takeIf { it.i
 private fun link(action: JsonValue?): String? =
     if (action?.get("type")?.stringValue == "url") action["url"]?.stringValue else null
 
-private fun parseContent(value: JsonValue?, imageHosts: List<String>?): InAppContent {
+private fun parseContent(value: JsonValue?, isHtml: Boolean, imageHosts: List<String>?): InAppContent {
     val buttons = value?.get("buttons")?.arrayValue.orEmpty().mapNotNull { raw ->
         val id = text(raw["id"]) ?: return@mapNotNull null
         val label = text(raw["label"]) ?: return@mapNotNull null
@@ -73,6 +74,7 @@ private fun parseContent(value: JsonValue?, imageHosts: List<String>?): InAppCon
             ?: InAppModalStyle.AUTO,
         banner = banner,
         category = text(value?.get("card")?.get("category")),
+        html = if (isHtml) text(value?.get("html")) else null,
     )
 }
 

@@ -52,6 +52,9 @@ public class TranthorInApp internal constructor(
     private val settings = host.settings
     private val base = settings.host.trimEnd('/') + "/api/public/apps/in-app/"
     private val files = InAppFiles(settings.directory, settings.host.trimEnd('/'), settings.writeKey)
+    /** HTML only when the SDK itself will draw it. */
+    private val formats = FORMATS + if (configuration.autoDisplay && presenter?.drawsHtml == true) listOf("html") else emptyList()
+    private val shape = (formats + ACTIONS + "android").joinToString(",")
     private val queue by lazy { InAppReportQueue(files) }
 
     private var stopped = false
@@ -378,12 +381,12 @@ public class TranthorInApp internal constructor(
         val asked = generation
         val body = linkedMapOf<String, Any?>(
             "limit" to FEED_LIMIT,
-            "formats" to FORMATS,
+            "formats" to formats,
             "actions" to ACTIONS,
             "sdk" to mapOf("name" to "android", "version" to TranthorSDKVersion.CURRENT),
             "platform" to "android",
         )
-        cache?.takeIf { it.shape == SHAPE }?.etag?.let { body["etag"] = it }
+        cache?.takeIf { it.shape == shape }?.etag?.let { body["etag"] = it }
         lastFetch = clock.now()
         val sent = try {
             send("feed", customer, JsonValue.objectOf(body))
@@ -402,7 +405,7 @@ public class TranthorInApp internal constructor(
         response.body["pollAfterSeconds"]?.numberValue?.takeIf { it > 0 && it.isFinite() }?.let { serverPollSeconds = minOf(it, 86_400.0) }
         if (response.body["unchanged"]?.booleanValue == true) return InAppRefreshResult.Unchanged
         val next = cache ?: InAppCachedState(customer, optOuts = optOutCount)
-        next.shape = SHAPE
+        next.shape = shape
         next.etag = response.body["etag"]?.stringValue
         next.items = served
         cache = next
@@ -658,15 +661,15 @@ public class TranthorInApp internal constructor(
             }
         }
         override fun shown() = whileCurrent { record(item.id, InAppReportType.SHOWN) }
-        override fun tapped(button: InAppButton?) = whileCurrent { performTap(item, button) }
+        override fun tapped(button: InAppButton?, link: String?) = whileCurrent { performTap(item, button, link) }
         override fun dismissed(reason: InAppDismissReason) = whileCurrent { record(item.id, InAppReportType.DISMISSED, reason = reason) }
     }
 
-    private suspend fun performTap(item: InAppItem, button: InAppButton?) {
+    private suspend fun performTap(item: InAppItem, button: InAppButton?, link: String? = null) {
         if (stopped) return
-        for (report in tapReports(item, button)) record(item.id, report.type, report.buttonId, report.reason)
+        for (report in tapReports(item, button, link)) record(item.id, report.type, report.buttonId, report.reason)
         // A button that only closes has been reported dismissed: there is nothing for the app to do.
-        val action = (button?.action ?: item.content.tapAction?.let(InAppAction::Url)) as? InAppAction.Url ?: return
+        val action = (link?.let(InAppAction::Url) ?: button?.action ?: item.content.tapAction?.let(InAppAction::Url)) as? InAppAction.Url ?: return
         val onAction = configuration.onAction
         if (onAction != null && withContext(main) { runCatching { onAction(action, item) }.getOrNull() } == InAppActionResult.HANDLED) return
         if (InAppLinks.canOpen(action.url, configuration.allowedLinkPrefixes)) {
@@ -679,7 +682,9 @@ public class TranthorInApp internal constructor(
     // ---- What is live -------------------------------------------------------------------------
 
     private fun parse(served: List<JsonValue>): List<InAppItem> =
+        // What was stored may have been asked for when the SDK could draw HTML, and now it does not.
         served.mapNotNull { parseInAppItem(it, configuration.allowedImageHosts) }
+            .filter { it.format == null || it.format.name.lowercase() in formats }
 
     private fun live(kind: InAppKind): List<InAppItem> {
         val now = clock.now()
@@ -713,7 +718,6 @@ public class TranthorInApp internal constructor(
 
         private val FORMATS = listOf("modal", "banner", "fullscreen")
         private val ACTIONS = listOf("url", "dismiss")
-        private val SHAPE = (FORMATS + ACTIONS + "android").joinToString(",")
         private const val TOKEN_HEADER = "x-tranthor-identity-token"
         private const val FEED_LIMIT = 50
         private const val MINIMUM_POLL_SECONDS = 30.0
