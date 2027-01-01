@@ -31,6 +31,12 @@ class HtmlTest {
         assertTrue("img-src 'none'" in InAppHtml.document("", emptyList()))
     }
 
+    @Test fun onlyAnHtmlMessageHasHtml() {
+        val html = ""","html":"<p>Hi</p>""""
+        assertEquals("<p>Hi</p>", item(message("a", format = "html", extra = html)).content.html)
+        assertNull(item(message("b", extra = html)).content.html)
+    }
+
     @Test fun drawsOnlyHtmlOfASensibleSize() {
         assertFalse(InAppHtml.canDraw(null))
         assertFalse(InAppHtml.canDraw(""))

@@ -171,6 +171,8 @@ internal class DisplayTest : InAppTestBase() {
         assertList(listOf("c clicked", "c read"), reports)
     }
 
+    private val PAGE = ""","html":"<p>Hi</p>""""
+
     private fun World.formats() = transport.feedRequests.last().json["formats"]!!.arrayValue!!.map { it.stringValue }
 
     @Test fun asksForHtmlOnlyWhenTheSdkDrawsIt() = inApp {
@@ -181,9 +183,20 @@ internal class DisplayTest : InAppTestBase() {
         assertEquals(listOf("modal", "banner", "fullscreen"), formats())
     }
 
+    @Test fun aStoredHtmlMessageIsNotHandedToAnAppThatDrawsItself() = inApp {
+        screen().drawsHtml = true
+        transport.feed = { served(message("a", format = "html", extra = PAGE), message("b")) }
+        val drawing = client(foreground = false)
+        drawing.refresh()
+        assertEquals(listOf("a", "b"), drawing.updates.value.messages.map { it.id })
+        drawing.shutdown()
+        transport.feed = { offline() }
+        assertEquals(listOf("b"), client(InAppConfiguration(autoDisplay = false)).fetchMessages().map { it.id })
+    }
+
     @Test fun aLinkInTheHtmlIsAClickAndOpensUnderTheLinkRules() = inApp {
         val screen = screen().apply { drawsHtml = true }
-        transport.feed = { served(message("a", format = "html"), message("b", format = "html")) }
+        transport.feed = { served(message("a", format = "html", extra = PAGE), message("b", format = "html", extra = PAGE)) }
         client(InAppConfiguration(allowedLinkPrefixes = listOf("shop://"), minimumIntervalSeconds = 0.0))
         assertEquals(InAppFormat.HTML, screen.presented.last().item.format)
         screen.presented.last().events.tapped(null, "shop://coats")

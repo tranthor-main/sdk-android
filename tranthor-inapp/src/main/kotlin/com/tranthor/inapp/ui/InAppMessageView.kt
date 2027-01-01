@@ -44,6 +44,8 @@ internal class InAppMessageView(
         /** A link in an HTML message, on [button] when that goes somewhere too. */
         fun link(link: String, button: InAppButton?)
         fun close(reason: InAppDismissReason)
+        /** The web view of an HTML message failed: nothing of it is left to look at. */
+        fun gone() = Unit
     }
 
     private val format = item.format ?: InAppFormat.MODAL

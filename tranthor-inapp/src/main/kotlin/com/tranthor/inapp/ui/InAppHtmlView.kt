@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -94,6 +95,8 @@ internal class InAppHtmlView(
         webView = null
         removeView(view)
         view.destroy()
+        // Nothing more will load: whoever waits for it need not.
+        loaded.complete(Unit)
     }
 
     // The policy of the page runs the bridge and nothing else.
@@ -117,6 +120,8 @@ internal class InAppHtmlView(
             // Laid out as it was designed: scaled text would run out of a page that must not scroll.
             textZoom = 100
         }
+        // The cookie jar is the app's own: images and fonts from elsewhere neither read it nor add to it.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
         view.webViewClient = Client()
         view.addJavascriptInterface(Bridge { message -> handler.post { received(message) } }, InAppHtml.BRIDGE_NAME)
         view.loadDataWithBaseURL(null, page, "text/html", "utf-8", null)
@@ -138,10 +143,11 @@ internal class InAppHtmlView(
 
         override fun onPageFinished(view: WebView, url: String?) { loaded.complete(Unit) }
 
-        /** Unhandled, this would end the app. The message is gone, and its close control with it. */
+        /** Unhandled, this would end the app. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             destroy()
             gone()
+            actions.gone()
             return true
         }
     }

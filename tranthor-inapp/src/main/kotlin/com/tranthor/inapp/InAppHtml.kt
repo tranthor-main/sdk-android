@@ -100,12 +100,15 @@ internal object InAppHtml {
     post(message);
   }, true);
   function colorAt(x, y) {
+    var color = null;
     for (var el = document.elementFromPoint(x, y); el; el = el.parentElement) {
       var style = getComputedStyle(el);
-      if (style.backgroundImage !== "none") return null;
-      if (/^rgb\(/.test(style.backgroundColor)) return style.backgroundColor;
+      if (Number(style.opacity) < 1) return null;
+      if (color || style.backgroundColor === "rgba(0, 0, 0, 0)" && style.backgroundImage === "none") continue;
+      if (style.backgroundImage !== "none" || !/^rgb\(/.test(style.backgroundColor)) return null;
+      color = style.backgroundColor;
     }
-    return null;
+    return color;
   }
   function reachable(el) {
     var box = el.getBoundingClientRect();
@@ -137,5 +140,5 @@ internal object InAppHtml {
 """
 
     /** SHA-256 of [BRIDGE] in base64, as the policy names it. A test keeps the two together. */
-    const val BRIDGE_HASH = "UZ/rQM/pwgl2lUcbfgMI4hBN/92fxtxuDtZZsZ6sqts="
+    const val BRIDGE_HASH = "27xbfRbvxvY+XuapWkr8cjeZ2b7xY3L7ScPQJUDRoEE="
 }

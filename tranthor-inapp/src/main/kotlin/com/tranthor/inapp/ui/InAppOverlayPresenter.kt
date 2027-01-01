@@ -81,11 +81,12 @@ internal class InAppOverlayPresenter(
             current = session
             try {
                 if (item.format == InAppFormat.HTML) {
-                    if (!session.prepare(activity)) return@withContext InAppPresentation.SKIPPED
-                    // The customer may have changed, or the screen gone, in the meantime.
-                    if (session.done.isCompleted) return@withContext InAppPresentation.NOT_READY
+                    val drawn = session.prepare(activity)
+                    // The customer may have changed, or the screen it was loaded for gone, in the meantime.
+                    if (session.done.isCompleted || screen() !== activity) return@withContext InAppPresentation.NOT_READY
+                    if (!drawn) return@withContext InAppPresentation.SKIPPED
                 }
-                session.attach(screen() ?: return@withContext InAppPresentation.NOT_READY)
+                session.attach(activity)
                 session.observer = activities.observe(session::moveTo)
                 session.done.await()
                 InAppPresentation.CLOSED
@@ -167,6 +168,7 @@ internal class InAppOverlayPresenter(
         fun attach(next: Activity) {
             val decor = next.window.decorView as ViewGroup
             val message = takePrepared(next) ?: InAppMessageView(next, item, image, this, allowedHosts)
+            if (!message.canDraw) return end()
             activity = next
             view = message
             if (!message.isBanner) {
@@ -240,16 +242,20 @@ internal class InAppOverlayPresenter(
             observer?.close()
             observer = null
             detach()
-            prepared?.destroy()
+            val loading = prepared
             prepared = null
             if (current === this) current = null
             done.complete(Unit)
+            // Last: it wakes [prepare], which must find the session over.
+            loading?.destroy()
         }
 
         override fun button(button: InAppButton) = finish { events.tapped(button) }
         override fun link(link: String, button: InAppButton?) = finish { events.tapped(button, link) }
         override fun body() = finish { events.tapped(null) }
         override fun close(reason: InAppDismissReason) = finish { events.dismissed(reason) }
+        /** An empty screen is no message: it goes without a report, since nobody closed it. Before it is shown, [prepare] tells. */
+        override fun gone() { if (view != null) end() }
 
         private fun finish(record: () -> Unit) {
             if (done.isCompleted) return

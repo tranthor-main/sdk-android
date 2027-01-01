@@ -128,6 +128,23 @@ class InAppHtmlViewDeviceTest {
         assertEquals(setOf(0xFF0B3D2E.toInt()), colors!!.toSet())
     }
 
+    @Test fun aSeeThroughEdgeLeavesTheBackgroundAlone() {
+        for (html in listOf("""<div style="opacity:.5"><div style="height:100vh;background:#0b3d2e"></div></div>""",
+            """<div style="background:#0b3d2e"><div style="height:100vh;background:rgba(0,0,0,.5)"></div></div>""")) {
+            draw(html)
+            var colors: IntArray? = null
+            onMain { colors = (view.background as GradientDrawable).colors }
+            assertEquals(html, 1, colors!!.toSet().size)
+            assertNotEquals(html, 0xFF0B3D2E.toInt(), colors!![0])
+            onMain { view.destroy() }
+        }
+    }
+
+    @Test fun keepsNoCookiesOfTheImagesItLoads() {
+        draw("<p>Hi</p>")
+        onMain { assertEquals(false, android.webkit.CookieManager.getInstance().acceptThirdPartyCookies(view.webView)) }
+    }
+
     @Test fun addsACloseButtonWhenTheMessageHasNone() {
         draw("""<p>Hi</p><button data-tr-action="close" style="opacity:0">x</button>""")
         assertNotEquals(View.VISIBLE, closeButton())

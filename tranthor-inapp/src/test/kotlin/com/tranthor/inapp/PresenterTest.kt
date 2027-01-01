@@ -395,6 +395,55 @@ class PresenterTest {
         assertEquals(listOf("shown", "tapped shop://coats"), events.log)
     }
 
+    private fun presentSlowly(presenter: InAppOverlayPresenter): Deferred<InAppPresentation> {
+        val result = CoroutineScope(Dispatchers.Main).async { presenter.present(item(html), events) }
+        idle()
+        return result
+    }
+    private fun slowPresenter() = InAppOverlayPresenter(activities, InAppImageSource { image }, { ready }, { screenReader })
+
+    @Test fun anHtmlMessageStaysOffTheScreenUntilItIsLoadedOrTimeIsUp() {
+        presentSlowly(slowPresenter())
+        idleFor(9_000)
+        assertNull(overlay())
+        idleFor(2_000)
+        assertNotNull(overlay())
+        assertEquals(listOf("shown"), events.log)
+    }
+
+    @Test fun takingAnHtmlMessageDownWhileItLoadsEndsItAtOnce() {
+        val presenter = slowPresenter()
+        val result = presentSlowly(presenter)
+        presenter.dismiss()
+        idle()
+        assertEquals(InAppPresentation.NOT_READY, result.getCompleted())
+        assertNull(overlay())
+    }
+
+    @Test fun anHtmlMessageLoadedForAnotherScreenIsTriedAgain() {
+        val result = presentSlowly(slowPresenter())
+        val next = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        activities.resume(next)
+        idleFor(11_000)
+        assertEquals(InAppPresentation.NOT_READY, result.getCompleted())
+        assertNull((next.window.decorView as ViewGroup).tagged("tranthor.message"))
+        assertEquals(emptyList<String>(), events.log)
+    }
+
+    @Test fun anHtmlMessageWhosePageIsGoneIsTakenDown() {
+        val result = present(html)
+        val web = htmlView().webView!!
+        val detail = object : android.webkit.RenderProcessGoneDetail() {
+            override fun didCrash() = true
+            override fun rendererPriorityAtExit() = 0
+        }
+        assertTrue(org.robolectric.Shadows.shadowOf(web).webViewClient.onRenderProcessGone(web, detail))
+        idleFor(1_000)
+        assertNull(overlay())
+        assertEquals(InAppPresentation.CLOSED, result.getCompleted())
+        assertEquals("Nobody closed it", listOf("shown"), events.log)
+    }
+
     @Test fun anHtmlMessageWithoutHtmlIsSkipped() {
         assertEquals(InAppPresentation.SKIPPED, present(html.replace("<p>Hi</p>", "")).getCompleted())
         assertEquals(emptyList<String>(), events.log)

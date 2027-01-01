@@ -682,7 +682,9 @@ public class TranthorInApp internal constructor(
     // ---- What is live -------------------------------------------------------------------------
 
     private fun parse(served: List<JsonValue>): List<InAppItem> =
+        // What was stored may have been asked for when the SDK could draw HTML, and now it does not.
         served.mapNotNull { parseInAppItem(it, configuration.allowedImageHosts) }
+            .filter { it.format == null || it.format.name.lowercase() in formats }
 
     private fun live(kind: InAppKind): List<InAppItem> {
         val now = clock.now()
