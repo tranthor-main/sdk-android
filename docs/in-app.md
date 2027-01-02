@@ -9,8 +9,8 @@ In-app messaging has to be turned on for your workspace.
 In-app ships in the 0.4.0 beta. If your app is written in Kotlin, it needs Kotlin 2.0 or newer. Add the one you need; each brings the matching `tranthor-sdk`:
 
 ```kotlin
-implementation("com.tranthor:tranthor-inapp:0.4.0-beta.2")          // Views
-implementation("com.tranthor:tranthor-inapp-compose:0.4.0-beta.2")  // Compose; includes tranthor-inapp
+implementation("com.tranthor:tranthor-inapp:0.4.0-beta.3")          // Views
+implementation("com.tranthor:tranthor-inapp-compose:0.4.0-beta.3")  // Compose; includes tranthor-inapp
 ```
 
 Create one instance after the SDK and keep it:

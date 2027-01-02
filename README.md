@@ -16,8 +16,8 @@ The libraries are on Maven Central. Make sure `mavenCentral()` is in your reposi
 
 ```kotlin
 dependencies {
-    implementation("com.tranthor:tranthor-sdk:0.4.0-beta.2")
-    implementation("com.tranthor:tranthor-push:0.4.0-beta.2") // optional
+    implementation("com.tranthor:tranthor-sdk:0.4.0-beta.3")
+    implementation("com.tranthor:tranthor-push:0.4.0-beta.3") // optional
 }
 ```
 
