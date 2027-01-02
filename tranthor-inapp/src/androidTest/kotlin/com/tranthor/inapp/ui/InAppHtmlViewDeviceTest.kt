@@ -157,7 +157,11 @@ class InAppHtmlViewDeviceTest {
         onMain { view.getLocationOnScreen(at); px = view.resources.displayMetrics.density }
         fun pixel(y: Int): String {
             val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-            return "%06x".format(screen.copy(android.graphics.Bitmap.Config.ARGB_8888, false).getPixel(at[0] + 5, at[1] + (view.paddingTop + y * px).toInt()) and 0xFFFFFF)
+            val readable = screen.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+            val color = readable.getPixel(at[0] + 5, at[1] + (view.paddingTop + y * px).toInt())
+            readable.recycle()
+            screen.recycle()
+            return "%06x".format(color and 0xFFFFFF)
         }
         eventually("the header") { pixel(40) == "0b3d2e" }
         assertEquals("below the header", "ffffff", pixel(120))

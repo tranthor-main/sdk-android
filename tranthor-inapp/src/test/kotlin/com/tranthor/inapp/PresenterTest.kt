@@ -457,6 +457,22 @@ class PresenterTest {
         assertEquals(listOf("shown"), events.log)
     }
 
+    @Test fun anHtmlMessageStillLoadingStartsAgainWhenTheAppReturns() {
+        presentSlowly(slowPresenter())
+        idleFor(11_000)
+        val next = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        fun there() = (next.window.decorView as ViewGroup).tagged("tranthor.message")
+        activities.resume(next)
+        idleFor(8_000)
+        activities.resume(null)
+        activities.resume(next)
+        idleFor(8_000)
+        assertNull("Loading, from the start", there())
+        idleFor(3_000)
+        assertNotNull(there())
+        assertEquals(listOf("shown"), events.log)
+    }
+
     private fun presentSlowly(presenter: InAppOverlayPresenter): Deferred<InAppPresentation> {
         val result = CoroutineScope(Dispatchers.Main).async { presenter.present(item(html), events) }
         idle()

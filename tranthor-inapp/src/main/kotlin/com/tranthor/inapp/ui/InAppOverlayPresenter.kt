@@ -166,22 +166,18 @@ internal class InAppOverlayPresenter(
         /** An HTML message stays on a screen that is only paused, and is loaded for another before it goes there. */
         private fun moveHtmlTo(next: Activity?) {
             if (view != null && (next == null || next === activity)) return setPaused(next == null)
-            if (next == null || next.isFinishing || done.isCompleted) return
-            if (loading?.isActive == true && prepared?.context === next) return
+            if (next != null && loading?.isActive == true && prepared?.context === next) return
             detach()
+            // A page still loading for a screen that is not in front is let go: it starts again when one is.
             loading?.cancel()
             dropPrepared()
+            if (next == null || next.isFinishing || done.isCompleted) return
             wasAway = false
             // Called inside the app's own onResume: a failure must not become the app's.
             loading = CoroutineScope(Dispatchers.Main.immediate + CoroutineExceptionHandler { _, _ -> end() }).launch {
                 val drawn = prepare(next)
-                when {
-                    done.isCompleted -> Unit
-                    // Loaded again when that screen is back, or for the one after it.
-                    activities.resumed !== next -> dropPrepared()
-                    drawn -> attach(next)
-                    else -> end()
-                }
+                if (done.isCompleted) return@launch
+                if (drawn) attach(next) else end()
             }
         }
 
