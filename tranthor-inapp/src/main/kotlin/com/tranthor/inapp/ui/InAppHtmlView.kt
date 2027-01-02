@@ -105,7 +105,8 @@ internal class InAppHtmlView(
         // The device's WebView can be missing or in the middle of an update.
         val view = try { WebView(context) } catch (_: Exception) { return null }
         view.tag = "tranthor.html"
-        view.setBackgroundColor(Color.TRANSPARENT)
+        // The edges' colors are for around the web view: see-through parts of the message show its own background.
+        view.setBackgroundColor(style.background)
         view.overScrollMode = OVER_SCROLL_NEVER
         view.isVerticalScrollBarEnabled = false
         view.isHorizontalScrollBarEnabled = false

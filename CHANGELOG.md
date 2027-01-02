@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0-beta.3] - 2027-01-02
+
+### Fixed
+
+- An HTML message keeps its page while the app is paused, and on a new screen or after a rotation it is loaded before it appears, for up to 10 seconds.
+- An HTML message whose web page Android ended while the app was paused is drawn again instead of being taken down.
+- A tap beside the web view of an HTML message is no longer reported as a click.
+- The color at the top or bottom edge of an HTML message no longer shows through behind the rest of it.
+
 ## [0.4.0-beta.2] - 2027-01-01
 
 ### Added

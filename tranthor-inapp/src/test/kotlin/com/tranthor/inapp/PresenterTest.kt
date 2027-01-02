@@ -27,6 +27,7 @@ import kotlinx.coroutines.async
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -395,6 +396,83 @@ class PresenterTest {
         assertEquals(listOf("shown", "tapped shop://coats"), events.log)
     }
 
+    @Test fun aTapBesideAnHtmlMessageIsNotAClick() {
+        present(html.replace(""""buttons":""", """"tapAction":{"type":"url","url":"shop://sale"},"buttons":"""))
+        overlay()!!.tagged("tranthor.panel")!!.performClick()
+        idleFor(1_000)
+        assertNotNull(overlay())
+        assertEquals(listOf("shown"), events.log)
+    }
+
+    @Test fun anHtmlMessageKeepsItsPageWhileTheAppIsPaused() {
+        present(html)
+        val web = htmlView().webView!!
+        activities.resume(null)
+        idleFor(1_000)
+        activities.resume(activity)
+        idle()
+        assertSame(web, htmlView().webView)
+        assertFalse(org.robolectric.Shadows.shadowOf(web).wasDestroyCalled())
+        htmlView().received("""{"action":"close"}""")
+        idleFor(1_000)
+        assertEquals(listOf("shown", "dismissed close_button"), events.log)
+        assertNull(overlay())
+    }
+
+    @Test fun anHtmlMessageIsNotReportedAsShownWhileTheAppIsPaused() {
+        CoroutineScope(Dispatchers.Main).async { presenter.present(item(html), events) }
+        // Step by step: idling would also play the whole arrival.
+        while (overlay() == null) org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).runOneTask()
+        activities.resume(null)
+        idleFor(1_000)
+        assertEquals(emptyList<String>(), events.log)
+        activities.resume(activity)
+        idleFor(1_000)
+        assertEquals(listOf("shown"), events.log)
+    }
+
+    @Test fun anHtmlMessageLetsGoOfAScreenThatIsDestroyed() {
+        val result = present(html)
+        val web = htmlView().webView!!
+        activities.resume(null)
+        controller.pause().stop().destroy()
+        idleFor(1_000)
+        assertTrue(org.robolectric.Shadows.shadowOf(web).wasDestroyCalled())
+        assertFalse("It waits for the next screen", result.isCompleted)
+    }
+
+    @Test fun anHtmlMessageReachesTheNextScreenOnlyOnceItIsLoaded() {
+        presentSlowly(slowPresenter())
+        idleFor(11_000)
+        assertNotNull(overlay())
+        val next = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        fun there() = (next.window.decorView as ViewGroup).tagged("tranthor.message")
+        activities.resume(null)
+        activities.resume(next)
+        idleFor(9_000)
+        assertNull(overlay())
+        assertNull(there())
+        idleFor(2_000)
+        assertNotNull(there())
+        assertEquals(listOf("shown"), events.log)
+    }
+
+    @Test fun anHtmlMessageStillLoadingStartsAgainWhenTheAppReturns() {
+        presentSlowly(slowPresenter())
+        idleFor(11_000)
+        val next = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        fun there() = (next.window.decorView as ViewGroup).tagged("tranthor.message")
+        activities.resume(next)
+        idleFor(8_000)
+        activities.resume(null)
+        activities.resume(next)
+        idleFor(8_000)
+        assertNull("Loading, from the start", there())
+        idleFor(3_000)
+        assertNotNull(there())
+        assertEquals(listOf("shown"), events.log)
+    }
+
     private fun presentSlowly(presenter: InAppOverlayPresenter): Deferred<InAppPresentation> {
         val result = CoroutineScope(Dispatchers.Main).async { presenter.present(item(html), events) }
         idle()
@@ -456,6 +534,43 @@ class PresenterTest {
         assertNull(overlay())
         assertEquals(InAppPresentation.CLOSED, result.getCompleted())
         assertEquals("Nobody closed it", listOf("shown"), events.log)
+    }
+
+    private fun endPage(): android.webkit.WebView {
+        val web = htmlView().webView!!
+        assertTrue(org.robolectric.Shadows.shadowOf(web).webViewClient.onRenderProcessGone(web, crashed))
+        return web
+    }
+
+    @Test fun anHtmlMessageWhosePageEndsInTheBackgroundIsThereAgainOnReturn() {
+        present(html)
+        activities.resume(null)
+        idle()
+        val before = endPage()
+        idleFor(1_000)
+        activities.resume(activity)
+        idleFor(1_000)
+        assertNotSame(before, htmlView().webView!!)
+        htmlView().received("""{"action":"tap","button":"primary"}""")
+        idleFor(1_000)
+        assertEquals(listOf("shown", "tapped primary"), events.log)
+    }
+
+    @Test fun aFrozenAppThatHearsOfItsLostPageOnReturnDrawsItAgainOnce() {
+        val result = present(html)
+        activities.resume(null)
+        idle()
+        activities.resume(activity)
+        idle()
+        endPage()
+        idleFor(1_000)
+        assertNotNull(overlay())
+        assertFalse(result.isCompleted)
+        endPage()
+        idleFor(1_000)
+        assertNull(overlay())
+        assertEquals(InAppPresentation.CLOSED, result.getCompleted())
+        assertEquals(listOf("shown"), events.log)
     }
 
     @Test fun anHtmlMessageWithoutHtmlIsSkipped() {

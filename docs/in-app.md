@@ -9,8 +9,8 @@ In-app messaging has to be turned on for your workspace.
 In-app ships in the 0.4.0 beta. If your app is written in Kotlin, it needs Kotlin 2.0 or newer. Add the one you need; each brings the matching `tranthor-sdk`:
 
 ```kotlin
-implementation("com.tranthor:tranthor-inapp:0.4.0-beta.2")          // Views
-implementation("com.tranthor:tranthor-inapp-compose:0.4.0-beta.2")  // Compose; includes tranthor-inapp
+implementation("com.tranthor:tranthor-inapp:0.4.0-beta.3")          // Views
+implementation("com.tranthor:tranthor-inapp-compose:0.4.0-beta.3")  // Compose; includes tranthor-inapp
 ```
 
 Create one instance after the SDK and keep it:
@@ -52,7 +52,7 @@ Images load only over `https` (from `allowedImageHosts` when set), up to 5 MB, b
 
 A message your team designed in HTML is drawn in a web view that fills the screen clear of the system bars. Only the SDK's own script runs in it, links, forms and refreshes never navigate, and it reaches no files or storage. Images and fonts load over `https` only, from `allowedImageHosts` when set. Stylesheets from other servers load only from those hosts, and not at all when it is not set.
 
-A button or link in it that opens something goes through `onAction` and `allowedLinkPrefixes` like any other. A button that only closes does not ask `onAction`, and a link the SDK considers unsafe, such as `http:` or `javascript:`, does nothing. If the message has no close control a finger can reach, the SDK adds one; it also appears after any tap that leaves the message open. The message is loaded before it is shown, for up to 10 seconds. If its web page crashes, or Android ends it to free memory, the message is taken down. Its text does not follow the font scale. HTML messages need Android 8 (API 26); older devices do not receive them.
+A button or link in it that opens something goes through `onAction` and `allowedLinkPrefixes` like any other. A button that only closes does not ask `onAction`, and a link the SDK considers unsafe, such as `http:` or `javascript:`, does nothing. If the message has no close control a finger can reach, the SDK adds one; it also appears after any tap that leaves the message open. The message is loaded before it is shown, for up to 10 seconds. If its web page crashes or Android ends it, the message is taken down; after the app was paused, it is drawn again first, once each time. On a new screen, or after a rotation, it is loaded first in the same way. Its text does not follow the font scale. HTML messages need Android 8 (API 26); older devices do not receive them.
 
 ### Manual mode
 

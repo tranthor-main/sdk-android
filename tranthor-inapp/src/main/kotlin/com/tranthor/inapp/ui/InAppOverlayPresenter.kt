@@ -30,7 +30,11 @@ import com.tranthor.inapp.InAppPresentation
 import com.tranthor.inapp.InAppPresentationEvents
 import com.tranthor.inapp.InAppPresenting
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal interface InAppActivities {
@@ -133,6 +137,9 @@ internal class InAppOverlayPresenter(
         private var activity: Activity? = null
         private var view: InAppMessageView? = null
         private var prepared: InAppMessageView? = null
+        private var loading: Job? = null
+        /** The app was away since the page was drawn. Android may end the page then, and say so only once the app is back. */
+        private var wasAway = false
         private var undoBack: (() -> Unit)? = null
         private val covered = ArrayList<Covered>()
         private var previousFocus: View? = null
@@ -143,9 +150,41 @@ internal class InAppOverlayPresenter(
         private var autoCloseAt = 0L
 
         fun moveTo(next: Activity?) {
+            if (item.format == InAppFormat.HTML) return moveHtmlTo(next)
             if (next === activity) return
             detach()
             if (next != null && !done.isCompleted && !next.isFinishing) attach(next)
+        }
+
+        /** An HTML message stays where it is while the app is paused: drawing its page again would show it empty. */
+        private fun setPaused(paused: Boolean) {
+            handler.removeCallbacks(reportShown)
+            if (paused) wasAway = true
+            if (!paused && !shown) handler.postDelayed(reportShown, InAppMessageView.ANIMATION_MS)
+        }
+
+        /** An HTML message stays on a screen that is only paused, and is loaded for another before it goes there. */
+        private fun moveHtmlTo(next: Activity?) {
+            if (view != null && (next == null || next === activity)) return setPaused(next == null)
+            if (next != null && loading?.isActive == true && prepared?.context === next) return
+            detach()
+            // A page still loading for a screen that is not in front is let go: it starts again when one is.
+            loading?.cancel()
+            dropPrepared()
+            if (next == null || next.isFinishing || done.isCompleted) return
+            wasAway = false
+            // Called inside the app's own onResume: a failure must not become the app's.
+            loading = CoroutineScope(Dispatchers.Main.immediate + CoroutineExceptionHandler { _, _ -> end() }).launch {
+                val drawn = prepare(next)
+                if (done.isCompleted) return@launch
+                if (drawn) attach(next) else end()
+            }
+        }
+
+        private fun dropPrepared() {
+            val message = prepared
+            prepared = null
+            message?.destroy()
         }
 
         /** Loads an HTML message before it is on screen, so nobody is shown an empty page. False when it cannot be drawn. */
@@ -153,7 +192,9 @@ internal class InAppOverlayPresenter(
             val message = InAppMessageView(next, item, image, this, allowedHosts)
             prepared = message
             val decor = next.window.decorView
-            message.load(decor.width, decor.height, htmlWaitMillis)
+            // A screen that is only just opening has no size yet.
+            val screen = next.resources.displayMetrics
+            message.load(decor.width.takeIf { it > 0 } ?: screen.widthPixels, decor.height.takeIf { it > 0 } ?: screen.heightPixels, htmlWaitMillis)
             return message.canDraw
         }
 
@@ -186,6 +227,11 @@ internal class InAppOverlayPresenter(
                 FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
             }
             decor.addView(message, params)
+            if (item.format == InAppFormat.HTML) message.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = Unit
+                /** The screen was destroyed with the message still on it. */
+                override fun onViewDetachedFromWindow(detached: View) { handler.post { if (view === message) detach() } }
+            })
             ViewCompat.requestApplyInsets(message)
             val still = reducesMotion(Settings.Global.getFloat(next.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f))
             message.animateIn(still)
@@ -242,20 +288,27 @@ internal class InAppOverlayPresenter(
             observer?.close()
             observer = null
             detach()
-            val loading = prepared
-            prepared = null
             if (current === this) current = null
             done.complete(Unit)
             // Last: it wakes [prepare], which must find the session over.
-            loading?.destroy()
+            dropPrepared()
         }
 
         override fun button(button: InAppButton) = finish { events.tapped(button) }
         override fun link(link: String, button: InAppButton?) = finish { events.tapped(button, link) }
         override fun body() = finish { events.tapped(null) }
         override fun close(reason: InAppDismissReason) = finish { events.dismissed(reason) }
-        /** An empty screen is no message: it goes without a report, since nobody closed it. Before it is shown, [prepare] tells. */
-        override fun gone() { if (view != null) end() }
+        /**
+         * An empty screen is no message: it goes without a report, since nobody closed it. A page that ended while the
+         * app was away is drawn again, once. Before it is shown, [prepare] tells.
+         */
+        override fun gone() {
+            if (view == null) return
+            if (!wasAway) return end()
+            detach()
+            // Null while the app is still away: the message is loaded when a screen is back.
+            moveHtmlTo(activities.resumed)
+        }
 
         private fun finish(record: () -> Unit) {
             if (done.isCompleted) return

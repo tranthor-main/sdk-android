@@ -77,7 +77,8 @@ internal class InAppMessageView(
         html?.let { addView(it, LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
         panel.tag = "tranthor.panel"
         panel.isClickable = true
-        if (item.content.tapAction != null) panel.setOnClickListener { actions.body() }
+        // An HTML message reports its own taps; the strips beside its web view are not the message.
+        if (item.content.tapAction != null && html == null) panel.setOnClickListener { actions.body() }
         if (!isBanner) {
             isFocusable = true
             isFocusableInTouchMode = true
