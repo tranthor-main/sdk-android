@@ -150,6 +150,19 @@ class InAppHtmlViewDeviceTest {
         assertEquals(setOf(0xFF0B3D2E.toInt()), colors!!.toSet())
     }
 
+    @Test fun aHeadersColorStaysOutOfTheTextBelowIt() {
+        draw("""<div style="height:80px;background:#0b3d2e"></div><p style="margin:60px 20px">Text on the message's own background</p>""")
+        val at = IntArray(2)
+        var px = 0f
+        onMain { view.getLocationOnScreen(at); px = view.resources.displayMetrics.density }
+        fun pixel(y: Int): String {
+            val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            return "%06x".format(screen.copy(android.graphics.Bitmap.Config.ARGB_8888, false).getPixel(at[0] + 5, at[1] + (view.paddingTop + y * px).toInt()) and 0xFFFFFF)
+        }
+        eventually("the header") { pixel(40) == "0b3d2e" }
+        assertEquals("below the header", "ffffff", pixel(120))
+    }
+
     @Test fun refusesThirdPartyCookies() {
         draw("<p>Hi</p>")
         onMain { assertEquals(false, android.webkit.CookieManager.getInstance().acceptThirdPartyCookies(view.webView)) }
